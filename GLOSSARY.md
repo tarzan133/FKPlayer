@@ -42,4 +42,4 @@ _À éviter_ : timeshift, catch-up.
 
 ## Apparence
 
-**Thème** : l'apparence de toute l'appli. Deux thèmes : **Mosaïque** (par défaut, tuiles) et **Motion 3D** (carrousels et listes en relief).
+**Thème** : l'apparence de toute l'appli. Cinq thèmes : **Verre** (par défaut, panneaux de verre sur un mur d'affiches), **Mosaïque** (tuiles), **Motion 3D** (carrousels et listes en relief), **Ambilight** (fond à la couleur du film) et **Cinéma Néon** (grande image et rangées).

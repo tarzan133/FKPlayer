@@ -4,4 +4,12 @@
     <item name="ambi" type="id" />
     <!-- Contour néon déjà posé sur la case -->
     <item name="neon" type="id" />
+    <!-- N'existent que dans le thème Verre (layout-night) -->
+    <item name="chips" type="id" />
+    <item name="simPanel" type="id" />
+    <item name="fullBtn" type="id" />
+    <item name="chProg" type="id" />
+    <item name="plate" type="id" />
+    <item name="shine" type="id" />
+    <item name="tileHome" type="id" />
 </resources>

@@ -49,8 +49,8 @@
             android:gravity="center_vertical"
             android:orientation="vertical">
 
-            <TextView android:id="@+id/heroTitle" style="@style/H1" android:layout_width="wrap_content" android:layout_height="wrap_content" android:ellipsize="end" android:maxLines="2" android:shadowColor="#FF2E9A" android:paddingLeft="24dp" android:paddingTop="10dp" android:paddingRight="24dp" android:paddingBottom="10dp" android:shadowRadius="22" android:textSize="38sp" />
-            <TextView android:id="@+id/heroMeta" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginLeft="24dp" android:ellipsize="end" android:fontFamily="sans-serif-medium" android:maxLines="1" android:textColor="#67E8F9" android:textSize="14sp" />
+            <TextView android:id="@+id/heroTitle" style="@style/H1" android:layout_width="wrap_content" android:layout_height="wrap_content" android:ellipsize="end" android:maxLines="2" android:shadowColor="@color/neon_glow" android:paddingLeft="24dp" android:paddingTop="10dp" android:paddingRight="24dp" android:paddingBottom="10dp" android:shadowRadius="22" android:textSize="38sp" />
+            <TextView android:id="@+id/heroMeta" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginLeft="24dp" android:ellipsize="end" android:fontFamily="sans-serif-medium" android:maxLines="1" android:textColor="@color/neon_meta" android:textSize="14sp" />
             <TextView android:id="@+id/heroPlot" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginLeft="24dp" android:layout_marginTop="6dp" android:ellipsize="end" android:maxLines="2" android:textColor="@color/text" android:textSize="13sp" />
         </LinearLayout>
 

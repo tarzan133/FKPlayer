@@ -13,5 +13,9 @@
     <color name="pink">#C084FC</color>
     <color name="cyan">#22D3EE</color>
     <color name="cyan_light">#A5F3FC</color>
+    <color name="text_soft">#E4E1F0</color>
+    <color name="text3">#B4B0C8</color>
+    <color name="neon_glow">#FF2E9A</color>
+    <color name="neon_meta">#67E8F9</color>
     <color name="live">#F43F5E</color>
 </resources>

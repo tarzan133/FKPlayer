@@ -12,6 +12,7 @@ class App : Application(), ImageLoaderFactory {
     override fun onCreate() {
         super.onCreate()
         Prefs.init(this)
+        Neon.applyColors()
         Repo.init(this)
         // Plantage : on garde la cause pour l'afficher au prochain démarrage (pas d'adb sur la box)
         val prev = Thread.getDefaultUncaughtExceptionHandler()
@@ -130,8 +131,8 @@ object Prefs {
     var autoNext: Boolean get() = sp.getBoolean("next", true); set(v) = putB("next", v)
     var frFirst: Boolean get() = sp.getBoolean("frfirst", true); set(v) = putB("frfirst", v)
     var sort: Int get() = sp.getInt("sort", Repo.SORT_RECENT); set(v) = putI("sort", v)
-    /** 0 = Mosaïque, 1 = Motion 3D, 2 = Ambilight, 3 = Cinéma Néon */
-    var theme: Int get() = sp.getInt("theme", 0); set(v) = putI("theme", v)
+    /** 0 = Mosaïque, 1 = Motion 3D, 2 = Ambilight, 3 = Cinéma Néon, 4 = Verre (par défaut) */
+    var theme: Int get() = sp.getInt("theme", 4); set(v) = putI("theme", v)
     /** Synchro du son en ms (négatif = image retardée). */
     var audioDelay: Int get() = sp.getInt("adelay", 0); set(v) = putI("adelay", v)
 

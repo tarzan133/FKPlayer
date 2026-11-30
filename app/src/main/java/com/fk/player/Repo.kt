@@ -40,6 +40,8 @@ object Repo {
     @Volatile var loaded = false
     @Volatile var fromCache = false
     var expDate: Long? = null
+    /** Jours d'abonnement restants (null : illimité ou inconnu). */
+    fun daysLeft(): Long? = expDate?.let { ((it - System.currentTimeMillis()) / 86_400_000L).coerceAtLeast(0) }
     var maxConnections: String? = null
 
     /** Toutes les listes + index ensemble : une mise à jour en arrière-plan les remplace d'un seul coup. */

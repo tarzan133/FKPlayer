@@ -1,6 +1,6 @@
 {
-  "code": 24,
-  "name": "2.10",
+  "code": 25,
+  "name": "2.11",
   "url": "https://github.com/tarzan133/FKPlayer/raw/main/FKPlayer.apk",
-  "notes": "Nouveau thème « Cinéma Néon » (Paramètres → Thème) : grande image et rangées. Nouveau logo."
+  "notes": "Nouveau thème « Verre » par défaut : panneaux de verre, mur d'affiches, menu à gauche et ouverture animée. Les autres restent dans Paramètres → Thème."
 }

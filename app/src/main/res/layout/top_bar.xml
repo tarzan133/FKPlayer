@@ -39,6 +39,6 @@
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
         android:fontFamily="sans-serif-medium"
-        android:textColor="#E4E1F0"
+        android:textColor="@color/text_soft"
         android:textSize="15sp" />
 </LinearLayout>

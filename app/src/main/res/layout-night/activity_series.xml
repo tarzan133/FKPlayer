@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android" xmlns:app="http://schemas.android.com/apk/res-auto" android:layout_width="match_parent" android:layout_height="match_parent" android:background="@color/bg">
+    <LinearLayout android:layout_width="match_parent" android:layout_height="match_parent" android:baselineAligned="false" android:orientation="horizontal" android:paddingLeft="105dp" android:paddingTop="70dp" android:paddingRight="21dp" android:paddingBottom="21dp">
+        <LinearLayout android:layout_width="270dp" android:layout_height="match_parent" android:orientation="vertical" android:paddingLeft="21dp" android:paddingTop="20dp" android:paddingRight="21dp" android:paddingBottom="14dp" android:tag="glass">
+            <FrameLayout android:layout_width="116dp" android:layout_height="174dp" android:background="@drawable/poster_ph" android:tag="round">
+                <ImageView android:id="@+id/cover" android:layout_width="match_parent" android:layout_height="match_parent" android:importantForAccessibility="no" android:scaleType="centerCrop" />
+            </FrameLayout>
+            <TextView android:id="@+id/title" style="@style/H1" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="10dp" android:ellipsize="end" android:maxLines="2" android:textSize="20sp" />
+            <TextView android:id="@+id/meta" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="2dp" android:maxLines="2" android:ellipsize="end" android:textColor="@color/text2" android:textSize="12sp" />
+            <LinearLayout android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="9dp" android:orientation="horizontal">
+                <TextView android:id="@+id/favBtn" style="@style/PlayerBtn" android:layout_height="34dp" android:layout_marginLeft="0dp" android:focusable="true" android:maxLines="1" android:paddingLeft="11dp" android:paddingRight="11dp" android:textSize="11sp" />
+                <TextView android:id="@+id/trailerBtn" style="@style/PlayerBtn" android:layout_height="34dp" android:layout_marginLeft="0dp" android:layout_marginRight="0dp" android:focusable="true" android:maxLines="1" android:paddingLeft="11dp" android:paddingRight="11dp" android:text="Bande-annonce" android:textSize="11sp" android:visibility="gone" />
+            </LinearLayout>
+            <TextView android:id="@+id/plot" android:layout_width="match_parent" android:layout_height="0dp" android:layout_marginTop="9dp" android:layout_weight="1" android:ellipsize="end" android:lineSpacingExtra="2dp" android:maxLines="5" android:textColor="@color/text2" android:textSize="11sp" />
+            <TextView android:id="@+id/cast" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="4dp" android:ellipsize="end" android:maxLines="2" android:textColor="@color/text2" android:textSize="10sp" />
+        </LinearLayout>
+        <LinearLayout android:layout_width="0dp" android:layout_height="match_parent" android:layout_marginLeft="18dp" android:layout_weight="1" android:orientation="vertical" android:paddingLeft="12dp" android:paddingTop="14dp" android:paddingRight="12dp" android:tag="glass">
+            <androidx.recyclerview.widget.RecyclerView android:id="@+id/seasons" android:layout_width="match_parent" android:layout_height="44dp" android:layout_marginLeft="6dp" android:clipToPadding="false" android:scrollbars="none" />
+            <ProgressBar android:id="@+id/loading" android:layout_width="34dp" android:layout_height="34dp" android:layout_gravity="center" android:layout_marginTop="60dp" android:indeterminateTint="@color/cyan" />
+            <androidx.recyclerview.widget.RecyclerView android:id="@+id/episodes" android:layout_width="match_parent" android:layout_height="0dp" android:layout_marginTop="4dp" android:layout_weight="1" android:paddingLeft="6dp" android:paddingTop="5dp" android:paddingRight="6dp" android:paddingBottom="8dp" android:clipToPadding="false" android:scrollbars="none" />
+            <TextView android:id="@+id/simTitle" style="@style/H1" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginLeft="7dp" android:layout_marginTop="4dp" android:text="Séries similaires" android:textSize="12sp" />
+            <androidx.recyclerview.widget.RecyclerView android:id="@+id/similar" android:layout_width="match_parent" android:layout_height="102dp" android:clipToPadding="false" android:scrollbars="none" />
+        </LinearLayout>
+    </LinearLayout>
+    <TextView android:id="@+id/clock" style="@style/GlassClock" android:layout_gravity="right" android:layout_marginTop="21dp" android:layout_marginRight="21dp" />
+    <include layout="@layout/glass_rail" />
+</FrameLayout>

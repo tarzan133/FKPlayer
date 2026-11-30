@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Ouverture du thème Verre : plaque de verre au logo (animée dans LoginActivity.playIntro) -->
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android" android:id="@+id/splash" android:layout_width="match_parent" android:layout_height="match_parent" android:background="@drawable/glass_splash">
+    <FrameLayout android:id="@+id/plate" android:layout_width="384dp" android:layout_height="400dp" android:layout_gravity="center_horizontal" android:layout_marginTop="52dp" android:background="@drawable/glass_plate" android:clipToPadding="false" android:tag="round">
+        <ImageView android:id="@+id/splashLogo" android:layout_width="269dp" android:layout_height="269dp" android:layout_gravity="center" android:contentDescription="FK PLAYER" android:src="@drawable/ic_launcher" />
+        <View android:id="@+id/shine" android:layout_width="115dp" android:layout_height="560dp" android:layout_marginTop="-80dp" android:background="@drawable/glass_shine" android:rotation="20" android:translationX="-180dp" />
+    </FrameLayout>
+    <LinearLayout android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_gravity="bottom|center_horizontal" android:layout_marginBottom="30dp" android:gravity="center_vertical" android:orientation="horizontal">
+        <ProgressBar android:layout_width="20dp" android:layout_height="20dp" android:indeterminateTint="@color/cyan" />
+        <TextView android:id="@+id/splashStatus" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginLeft="10dp" android:text="Chargement…" android:textColor="@color/text2" android:textSize="14sp" />
+    </LinearLayout>
+</FrameLayout>

@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android" android:layout_width="match_parent" android:layout_height="54dp" android:layout_marginBottom="6dp" android:background="@drawable/row_bg" android:focusable="true" android:foreground="@drawable/focus_ring">
+    <LinearLayout android:layout_width="match_parent" android:layout_height="match_parent" android:gravity="center_vertical" android:orientation="horizontal" android:paddingLeft="4dp" android:paddingRight="12dp">
+        <TextView android:id="@+id/num" android:layout_width="26dp" android:layout_height="wrap_content" android:gravity="center" android:textColor="@color/text2" android:textSize="10sp" />
+        <FrameLayout android:layout_width="42dp" android:layout_height="33dp" android:layout_marginLeft="4dp" android:background="@drawable/logo_bg">
+            <TextView android:id="@+id/ini" android:layout_width="match_parent" android:layout_height="match_parent" android:fontFamily="sans-serif-black" android:gravity="center" android:textColor="@color/text" android:textSize="11sp" />
+            <ImageView android:id="@+id/logo" android:layout_width="match_parent" android:layout_height="match_parent" android:importantForAccessibility="no" android:padding="3dp" android:scaleType="fitCenter" />
+        </FrameLayout>
+        <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_marginLeft="10dp" android:layout_weight="1" android:orientation="vertical">
+            <TextView android:id="@+id/name" android:layout_width="match_parent" android:layout_height="wrap_content" android:ellipsize="end" android:fontFamily="sans-serif-medium" android:maxLines="1" android:textColor="@color/text" android:textSize="12sp" android:textStyle="bold" />
+            <TextView android:id="@+id/now" android:layout_width="match_parent" android:layout_height="wrap_content" android:ellipsize="end" android:maxLines="1" android:textColor="@color/text3" android:textSize="10sp" />
+            <ProgressBar android:id="@+id/chProg" style="?android:attr/progressBarStyleHorizontal" android:layout_width="match_parent" android:layout_height="2dp" android:layout_marginTop="3dp" android:max="1000" android:progressDrawable="@drawable/progress_line" android:visibility="gone" />
+        </LinearLayout>
+        <ImageView android:id="@+id/fav" android:layout_width="14dp" android:layout_height="14dp" android:layout_marginLeft="6dp" android:importantForAccessibility="no" android:src="@drawable/ic_heart" android:visibility="gone" />
+    </LinearLayout>
+</FrameLayout>

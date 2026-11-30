@@ -21,6 +21,7 @@ class SeriesActivity : BaseActivity() {
     private var selSeason = 0
     private var cover: String? = null
     private lateinit var serie: Item
+    private val simWidth get() = if (Glass.on) 68 else 90
 
     override fun onCreate(b: Bundle?) {
         super.onCreate(b)
@@ -33,7 +34,7 @@ class SeriesActivity : BaseActivity() {
 
         findViewById<TextView>(R.id.title).text = serie.name
         findViewById<TextView>(R.id.meta).text = serie.rating?.let { "★ $it" } ?: ""
-        serie.icon?.let { findViewById<ImageView>(R.id.cover).load(it) { crossfade(true); listener(onSuccess = { _, r -> Ambi.tint(this@SeriesActivity, r.drawable) }) }; findViewById<ImageView>(R.id.backdrop).load(it) }
+        serie.icon?.let { findViewById<ImageView>(R.id.cover).load(it) { crossfade(true); listener(onSuccess = { _, r -> Ambi.tint(this@SeriesActivity, r.drawable) }) }; findViewById<ImageView>(R.id.backdrop)?.load(it) }
         val favBtn = findViewById<TextView>(R.id.favBtn)
         fun favLabel() { val f = Prefs.isFav(serie.key); favBtn.text = if (f) "Dans Ma liste" else "Ajouter à Ma liste"; favBtn.isActivated = f }
         favLabel()
@@ -56,6 +57,7 @@ class SeriesActivity : BaseActivity() {
             v.findViewById<TextView>(R.id.name).text = "${e.num}. ${e.title}"
             v.findViewById<TextView>(R.id.plot).text = e.plot ?: ""
             val t = v.findViewById<ImageView>(R.id.thumb)
+            if (Glass.on) Glass.round(t, dp(9).toFloat())
             (e.icon ?: cover)?.let { u -> t.load(u) { crossfade(true) } } ?: t.clear()
             val pr = v.findViewById<ProgressBar>(R.id.resume)
             val p = Prefs.progress("${Type.EPISODE}:${e.id}")
@@ -74,11 +76,11 @@ class SeriesActivity : BaseActivity() {
             try {
                 val info = Repo.seriesInfo(serie.id)
                 findViewById<View>(R.id.loading).visibility = View.GONE
-                similarRow(findViewById(R.id.similar), findViewById(R.id.simTitle), serie, 90, info.info)
+                similarRow(findViewById(R.id.similar), findViewById(R.id.simTitle), serie, simWidth, info.info)
                 findViewById<TextView>(R.id.plot).text = info.info.plot ?: ""
                 findViewById<TextView>(R.id.meta).text = listOfNotNull(info.info.year, info.info.genre, serie.rating?.let { "★ $it" }).joinToString("  ·  ")
                 if (cover == null && info.info.cover != null) { cover = info.info.cover; findViewById<ImageView>(R.id.cover).load(info.info.cover) { listener(onSuccess = { _, r -> Ambi.tint(this@SeriesActivity, r.drawable) }) } }
-                info.info.backdrop?.let { findViewById<ImageView>(R.id.backdrop).load(it) { crossfade(true) } }
+                info.info.backdrop?.let { findViewById<ImageView>(R.id.backdrop)?.load(it) { crossfade(true) } }
                 findViewById<TextView>(R.id.cast).text = listOfNotNull(info.info.director?.let { "Réalisation : $it" }, info.info.cast?.let { "Avec : $it" }).joinToString("\n")
                 info.info.trailer?.let { t -> findViewById<View>(R.id.trailerBtn).apply { visibility = View.VISIBLE; setOnClickListener { trailer(t) } } }
                 seasons = info.seasons; seasonKeys = seasons.keys.sorted()
@@ -96,7 +98,7 @@ class SeriesActivity : BaseActivity() {
             } catch (e: Exception) {
                 findViewById<View>(R.id.loading).visibility = View.GONE
                 findViewById<TextView>(R.id.plot).text = "Impossible de charger la série : ${e.message}"
-                similarRow(findViewById(R.id.similar), findViewById(R.id.simTitle), serie, 90, null)
+                similarRow(findViewById(R.id.similar), findViewById(R.id.simTitle), serie, simWidth, null)
             }
         }
     }

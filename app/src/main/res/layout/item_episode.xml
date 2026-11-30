@@ -71,7 +71,7 @@
                 android:layout_marginTop="3dp"
                 android:ellipsize="end"
                 android:maxLines="2"
-                android:textColor="#B4B0C8"
+                android:textColor="@color/text3"
                 android:textSize="10sp" />
         </LinearLayout>
     </LinearLayout>

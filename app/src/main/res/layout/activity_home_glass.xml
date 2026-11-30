@@ -1,0 +1,49 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Accueil « Verre » : menu à gauche, titre à la une, rangées d'affiches. Mêmes identifiants que l'accueil Néon. -->
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android" xmlns:app="http://schemas.android.com/apk/res-auto" android:layout_width="match_parent" android:layout_height="match_parent" android:background="@color/bg">
+    <LinearLayout android:layout_width="162dp" android:layout_height="match_parent" android:layout_margin="21dp" android:orientation="vertical" android:paddingLeft="11dp" android:paddingTop="20dp" android:paddingRight="11dp" android:tag="glass">
+        <LinearLayout android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginLeft="9dp" android:layout_marginBottom="16dp" android:contentDescription="FK PLAYER" android:orientation="horizontal">
+            <TextView style="@style/GlassLogo" android:text="FK " android:textColor="#FFFFFF" />
+            <TextView style="@style/GlassLogo" android:text="PLAYER" android:textColor="#35C9FF" />
+        </LinearLayout>
+        <TextView android:id="@+id/tileHome" style="@style/GlassNav" android:drawableLeft="@drawable/ic_nav_home" android:text="Accueil" />
+        <TextView android:id="@+id/tileLive" style="@style/GlassNav" android:drawableLeft="@drawable/ic_nav_tv" android:text="Direct" />
+        <TextView android:id="@+id/tileFilms" style="@style/GlassNav" android:drawableLeft="@drawable/ic_nav_film" android:text="Films" />
+        <TextView android:id="@+id/tileSeries" style="@style/GlassNav" android:drawableLeft="@drawable/ic_nav_series" android:text="Séries" />
+        <TextView android:id="@+id/tileFav" style="@style/GlassNav" android:drawableLeft="@drawable/ic_nav_heart" android:text="Ma liste" />
+        <TextView android:id="@+id/tileSearch" style="@style/GlassNav" android:drawableLeft="@drawable/ic_nav_search" android:text="Recherche" />
+        <TextView android:id="@+id/tileSettings" style="@style/GlassNav" android:drawableLeft="@drawable/ic_nav_gear" android:text="Paramètres" />
+    </LinearLayout>
+
+    <TextView android:id="@+id/clock" style="@style/GlassClock" android:layout_gravity="right" android:layout_marginTop="21dp" android:layout_marginRight="21dp" />
+
+    <LinearLayout android:id="@+id/heroPanel" android:layout_width="390dp" android:layout_height="181dp" android:layout_marginLeft="204dp" android:layout_marginTop="63dp" android:orientation="vertical" android:paddingLeft="24dp" android:paddingTop="20dp" android:paddingRight="24dp" android:paddingBottom="20dp" android:tag="glass">
+        <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:fontFamily="sans-serif-medium" android:text="À la une" android:textColor="@color/cyan_light" android:textSize="12sp" android:textStyle="bold" />
+        <androidx.appcompat.widget.AppCompatTextView android:id="@+id/heroTitle" style="@style/H1" android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1" android:ellipsize="end" android:gravity="center_vertical" android:includeFontPadding="false" android:letterSpacing="-0.02" android:maxLines="2" app:autoSizeMaxTextSize="38sp" app:autoSizeMinTextSize="18sp" app:autoSizeTextType="uniform" />
+        <TextView android:id="@+id/heroMeta" android:layout_width="match_parent" android:layout_height="wrap_content" android:ellipsize="end" android:maxLines="1" android:textColor="@color/text2" android:textSize="12.5sp" />
+        <LinearLayout android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="12dp" android:orientation="horizontal">
+            <TextView android:id="@+id/heroWatch" style="@style/GlassPrimary" android:text="▶  Regarder" />
+            <TextView android:id="@+id/heroFav" style="@style/PlayerBtn" android:layout_height="34dp" android:focusable="true" android:text="♡  Ma liste" />
+        </LinearLayout>
+    </LinearLayout>
+
+    <!-- Une rangée visible à la fois : ▼ passe à la suivante -->
+    <FrameLayout android:id="@+id/rowsPanel" android:layout_width="match_parent" android:layout_height="201dp" android:layout_gravity="bottom" android:layout_marginLeft="204dp" android:layout_marginRight="21dp" android:layout_marginBottom="21dp" android:tag="glass">
+    <ScrollView android:id="@+id/rows" android:layout_width="match_parent" android:layout_height="198dp" android:overScrollMode="never" android:scrollbars="none">
+        <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:clipChildren="false" android:orientation="vertical">
+                <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:clipChildren="false" android:orientation="vertical">
+                    <TextView android:id="@+id/resumeTitle" style="@style/H1" android:layout_width="wrap_content" android:layout_height="30dp" android:layout_marginLeft="20dp" android:gravity="bottom" android:text="Continuer à regarder" android:textSize="15sp" android:visibility="gone" />
+                    <androidx.recyclerview.widget.RecyclerView android:id="@+id/resumeRow" android:layout_width="match_parent" android:layout_height="168dp" android:clipChildren="false" android:clipToPadding="false" android:paddingLeft="13dp" android:paddingTop="2dp" android:paddingRight="13dp" android:scrollbars="none" android:visibility="gone" />
+                </LinearLayout>
+                <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:clipChildren="false" android:orientation="vertical">
+                    <TextView android:id="@+id/newFilmsTitle" style="@style/H1" android:layout_width="wrap_content" android:layout_height="30dp" android:layout_marginLeft="20dp" android:gravity="bottom" android:text="Derniers films" android:textSize="15sp" android:visibility="gone" />
+                    <androidx.recyclerview.widget.RecyclerView android:id="@+id/newFilms" android:layout_width="match_parent" android:layout_height="168dp" android:clipChildren="false" android:clipToPadding="false" android:paddingLeft="13dp" android:paddingTop="2dp" android:paddingRight="13dp" android:scrollbars="none" android:visibility="gone" />
+                </LinearLayout>
+                <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:clipChildren="false" android:orientation="vertical">
+                    <TextView android:id="@+id/newSeriesTitle" style="@style/H1" android:layout_width="wrap_content" android:layout_height="30dp" android:layout_marginLeft="20dp" android:gravity="bottom" android:text="Dernières séries" android:textSize="15sp" android:visibility="gone" />
+                    <androidx.recyclerview.widget.RecyclerView android:id="@+id/newSeries" android:layout_width="match_parent" android:layout_height="168dp" android:clipChildren="false" android:clipToPadding="false" android:paddingLeft="13dp" android:paddingTop="2dp" android:paddingRight="13dp" android:scrollbars="none" android:visibility="gone" />
+                </LinearLayout>
+        </LinearLayout>
+    </ScrollView>
+    </FrameLayout>
+</FrameLayout>

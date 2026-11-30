@@ -88,7 +88,9 @@ class LiveActivity : BaseActivity() {
         Fx3d.list(chList, horizontal = false)
         Fx3d.list(catList, horizontal = false)
 
-        findViewById<View>(R.id.preview).setOnClickListener { current?.let { c -> fullscreen(chans.indexOfFirst { it.id == c.id }) } }
+        listOfNotNull(findViewById<View>(R.id.preview), findViewById<View>(R.id.fullBtn)).forEach { v ->
+            v.setOnClickListener { current?.let { c -> fullscreen(chans.indexOfFirst { it.id == c.id }) } }
+        }
         findViewById<View>(R.id.replayBtn).setOnClickListener { current?.let { replay(it) } }
 
         // Ouvre la dernière catégorie / chaîne regardée
@@ -120,7 +122,26 @@ class LiveActivity : BaseActivity() {
         if (c.icon != null) logo.load(c.icon) { crossfade(true); listener(onError = { _, _ -> logo.setImageDrawable(null) }) } else logo.clear()
         v.findViewById<View>(R.id.fav).visibility = if (Prefs.isFav(c.key)) View.VISIBLE else View.GONE
         // Programme en cours : seulement s'il est déjà connu (pas de requête par ligne → défilement fluide)
-        v.findViewById<TextView>(R.id.now).text = Repo.cachedEpg(c)?.firstOrNull()?.title ?: ""
+        val now = Repo.cachedEpg(c)?.firstOrNull()
+        v.findViewById<TextView>(R.id.now).text = now?.title ?: ""
+        v.findViewById<ProgressBar>(R.id.chProg)?.apply {  // thème Verre
+            visibility = if (now == null) View.GONE else View.VISIBLE
+            if (now != null) progress = elapsed(now)
+        }
+    }
+
+    /** Part de l'émission déjà passée, sur 1000. */
+    private fun elapsed(e: Epg): Int = (((System.currentTimeMillis() - e.start) * 1000) / (e.end - e.start).coerceAtLeast(1)).toInt()
+
+    /** « 21:40   Titre », heure en bleu gras dans le thème Verre. */
+    private fun nextText(e: Epg?, none: String): CharSequence {
+        e ?: return none
+        val s = android.text.SpannableString("${hhmm(e.start)}   ${e.title}")
+        if (Glass.on) {
+            s.setSpan(android.text.style.ForegroundColorSpan(0xFF7CD8FF.toInt()), 0, 5, 0)
+            s.setSpan(android.text.style.StyleSpan(android.graphics.Typeface.BOLD), 0, 5, 0)
+        }
+        return s
     }
 
     private fun selectCat(i: Int) {
@@ -198,13 +219,12 @@ class LiveActivity : BaseActivity() {
                 findViewById<TextView>(R.id.pvTitle).text = now.title
                 findViewById<TextView>(R.id.pvStart).text = hhmm(now.start)
                 findViewById<TextView>(R.id.pvEnd).text = hhmm(now.end)
-                val span = (now.end - now.start).coerceAtLeast(1)
-                findViewById<ProgressBar>(R.id.pvProg).progress = (((System.currentTimeMillis() - now.start) * 1000) / span).toInt()
+                findViewById<ProgressBar>(R.id.pvProg).progress = elapsed(now)
                 findViewById<View>(R.id.pvTimes).visibility = View.VISIBLE
             }
             val n = epg.drop(1)
-            findViewById<TextView>(R.id.next1).text = n.getOrNull(0)?.let { "${hhmm(it.start)}   ${it.title}" } ?: "Pas de programme annoncé"
-            findViewById<TextView>(R.id.next2).text = n.getOrNull(1)?.let { "${hhmm(it.start)}   ${it.title}" } ?: ""
+            findViewById<TextView>(R.id.next1).text = nextText(n.getOrNull(0), "Pas de programme annoncé")
+            findViewById<TextView>(R.id.next2).text = nextText(n.getOrNull(1), "")
         }
     }
 

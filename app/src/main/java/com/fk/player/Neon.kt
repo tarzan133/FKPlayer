@@ -3,11 +3,15 @@ package com.fk.player
 import android.app.Activity
 import android.view.View
 import android.widget.FrameLayout
+import androidx.appcompat.app.AppCompatDelegate
 import androidx.core.content.ContextCompat
 
-/** Thème « Cinéma Néon » : fond rose et cyan, contour en tube néon ; l'Accueil montre le titre choisi en grand. */
+/** Thème « Cinéma Néon » (rose et cyan) : contour en tube néon ; l'Accueil montre le titre choisi en grand. */
 object Neon {
     val on: Boolean get() = Prefs.theme == 3
+
+    /** Verre = ressources « -night ». Toujours fixé : sinon une box en mode nuit mettrait du bleu dans les autres thèmes. */
+    fun applyColors() = AppCompatDelegate.setDefaultNightMode(if (Glass.on) AppCompatDelegate.MODE_NIGHT_YES else AppCompatDelegate.MODE_NIGHT_NO)
 
     fun install(a: Activity, root: View) {
         root.setBackgroundResource(R.drawable.bg_neon)

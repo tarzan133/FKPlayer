@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android" android:layout_width="match_parent" android:layout_height="match_parent" android:background="@color/bg">
+    <LinearLayout android:layout_width="match_parent" android:layout_height="match_parent" android:orientation="vertical" android:paddingLeft="105dp" android:paddingTop="19dp" android:paddingRight="21dp" android:paddingBottom="21dp">
+        <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:gravity="center_vertical" android:orientation="horizontal">
+            <EditText android:id="@+id/query" style="@style/Field" android:layout_width="0dp" android:layout_height="47dp" android:layout_marginTop="0dp" android:layout_weight="1" android:background="@drawable/glass_field" android:drawableLeft="@drawable/ic_nav_search" android:drawablePadding="10dp" android:hint="Rechercher un film, une série ou une chaîne…" android:imeOptions="actionSearch" android:inputType="text" android:textColorHint="@color/text2" />
+            <TextView android:id="@+id/voice" style="@style/PlayerBtn" android:layout_height="34dp" android:layout_marginLeft="12dp" android:layout_marginRight="0dp" android:focusable="true" android:paddingLeft="13dp" android:paddingRight="13dp" android:text="Parler" android:textSize="12sp" />
+            <TextView android:id="@+id/fLive" style="@style/PlayerBtn" android:layout_height="34dp" android:layout_marginLeft="8dp" android:layout_marginRight="0dp" android:focusable="true" android:paddingLeft="13dp" android:paddingRight="13dp" android:text="Chaînes" android:textSize="12sp" />
+            <TextView android:id="@+id/fMovies" style="@style/PlayerBtn" android:layout_height="34dp" android:layout_marginLeft="8dp" android:layout_marginRight="0dp" android:focusable="true" android:paddingLeft="13dp" android:paddingRight="13dp" android:text="Films" android:textSize="12sp" />
+            <TextView android:id="@+id/fSeries" style="@style/PlayerBtn" android:layout_height="34dp" android:layout_marginLeft="8dp" android:layout_marginRight="0dp" android:focusable="true" android:paddingLeft="13dp" android:paddingRight="13dp" android:text="Séries" android:textSize="12sp" />
+            <TextView android:id="@+id/clock" style="@style/GlassClock" android:layout_marginLeft="16dp" />
+        </LinearLayout>
+        <FrameLayout android:layout_width="match_parent" android:layout_height="0dp" android:layout_marginTop="16dp" android:layout_weight="1" android:tag="glass">
+            <androidx.recyclerview.widget.RecyclerView android:id="@+id/grid" android:layout_width="match_parent" android:layout_height="match_parent" android:clipChildren="false" android:paddingLeft="13dp" android:paddingTop="11dp" android:paddingRight="13dp" android:paddingBottom="24dp" android:clipToPadding="false" android:scrollbars="none" />
+            <TextView android:id="@+id/empty" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_gravity="center" android:text="Tape au moins 2 lettres" android:textColor="@color/text2" android:textSize="14sp" />
+        </FrameLayout>
+    </LinearLayout>
+    <include layout="@layout/glass_rail" />
+</FrameLayout>

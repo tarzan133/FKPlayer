@@ -78,6 +78,6 @@
         android:ellipsize="end"
         android:fontFamily="sans-serif-medium"
         android:maxLines="1"
-        android:textColor="#E4E1F0"
+        android:textColor="@color/text_soft"
         android:textSize="11sp" />
 </LinearLayout>

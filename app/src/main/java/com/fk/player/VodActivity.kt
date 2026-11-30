@@ -188,6 +188,10 @@ class VodActivity : BaseActivity() {
         val isNew = it.type == Type.SERIES && Prefs.isFav(it.key) && Prefs.hasNew(it)
         val txt = listOfNotNull(if (isNew) "Nouveau" else null, it.rating?.let { r -> "★ $r" }).joinToString(" · ")
         if (txt.isNotEmpty()) { badge.text = txt; badge.visibility = View.VISIBLE } else badge.visibility = View.GONE
+        if (Glass.on) {
+            badge.setBackgroundResource(if (isNew) R.drawable.badge_new else R.drawable.live_chip)
+            badge.setTextColor(if (isNew) 0xFFFFFFFF.toInt() else 0xFFFACC15.toInt())
+        }
         v.findViewById<View>(R.id.fav).visibility = if (Prefs.isFav(it.key)) View.VISIBLE else View.GONE
         val pr = v.findViewById<ProgressBar>(R.id.resume)
         val p = Prefs.progress(it.key)

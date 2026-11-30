@@ -8,8 +8,10 @@ import android.widget.EditText
 import android.widget.ImageView
 import android.widget.TextView
 import androidx.lifecycle.lifecycleScope
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
@@ -50,8 +52,44 @@ class LoginActivity : BaseActivity() {
         m3u.setOnEditorActionListener { _, a, _ -> if (a == EditorInfo.IME_ACTION_DONE) { submit(); true } else false }
         setTab(Prefs.mode == "m3u")
 
-        popIn(findViewById(R.id.splashLogo))
-        if (Prefs.mode.isNotEmpty()) connect(preferCache = true) else showForm(null)
+        if (!Glass.on) popIn(findViewById(R.id.splashLogo))
+        if (Prefs.mode.isNotEmpty()) { if (Glass.on) playIntro(); connect(preferCache = true) } else showForm(null)
+    }
+
+    /* ---------- Ouverture du thème Verre ---------- */
+
+    private var intro: android.animation.AnimatorSet? = null
+    private val introDone = CompletableDeferred<Unit>()
+
+    /** La plaque de verre arrive du fond en tournant, puis un reflet passe. */
+    private fun playIntro() {
+        val plate = findViewById<View>(R.id.plate) ?: return
+        val shine = findViewById<View>(R.id.shine)
+        Glass.round(plate, dp(29).toFloat())  // le reflet reste dans la plaque
+        plate.cameraDistance = 2600 * resources.displayMetrics.density
+        fun anim(v: View, p: String, from: Float, to: Float, ms: Long, wait: Long = 0) =
+            android.animation.ObjectAnimator.ofFloat(v, p, from, to).apply { duration = ms; startDelay = wait }
+        val ease = android.view.animation.PathInterpolator(0.2f, 0.8f, 0.2f, 1f)
+        val arrive = listOf(
+            anim(plate, "rotationY", -200f, 0f, 1320), anim(plate, "rotationX", 35f, 0f, 1320),
+            anim(plate, "scaleX", 0.3f, 1f, 1320), anim(plate, "scaleY", 0.3f, 1f, 1320), anim(plate, "alpha", 0f, 1f, 900)
+        ).onEach { it.interpolator = ease }
+        intro = android.animation.AnimatorSet().apply {
+            playTogether(arrive + anim(shine, "translationX", -dp(180).toFloat(), dp(560).toFloat(), 650, 1250))
+            addListener(object : android.animation.AnimatorListenerAdapter() {
+                override fun onAnimationEnd(a: android.animation.Animator) { introDone.complete(Unit) }
+            })
+            start()
+        }
+    }
+
+    /** N'importe quelle touche passe l'ouverture (Retour quitte, comme d'habitude). */
+    override fun dispatchKeyEvent(e: android.view.KeyEvent): Boolean {
+        if (intro?.isRunning == true && e.keyCode != android.view.KeyEvent.KEYCODE_BACK) {
+            if (e.action == android.view.KeyEvent.ACTION_DOWN) intro?.end()
+            return true
+        }
+        return super.dispatchKeyEvent(e)
     }
 
     private fun setTab(m: Boolean) {
@@ -137,8 +175,15 @@ class LoginActivity : BaseActivity() {
                 Repo.load(preferCache) { msg -> runOnUiThread { splashStatus.text = msg } }
                 if (Repo.live.isEmpty() && Repo.vod.isEmpty() && Repo.series.isEmpty()) throw Exception("aucun contenu trouvé sur cet abonnement")
                 stopLink()
+                Glass.prepare(this@LoginActivity)
+                if (intro != null) {
+                    introDone.await()
+                    findViewById<View>(R.id.plate).animate().scaleX(3f).scaleY(3f).alpha(0f).setDuration(350).start()
+                    delay(250)
+                }
                 startActivity(Intent(this@LoginActivity, HomeActivity::class.java).putExtra("refresh", Repo.fromCache))
                 finish()
+                @Suppress("DEPRECATION") if (Glass.on) overridePendingTransition(android.R.anim.fade_in, android.R.anim.fade_out)
             } catch (e: Exception) {
                 if (e is kotlinx.coroutines.CancellationException) throw e  // écran quitté : ne pas relancer le serveur QR
                 // On garde le compte enregistré : il suffit de réessayer si c'était une coupure réseau
@@ -148,6 +193,7 @@ class LoginActivity : BaseActivity() {
     }
 
     override fun onDestroy() {
+        intro?.cancel()
         stopLink()
         super.onDestroy()
     }

@@ -16,7 +16,7 @@ class SettingsActivity : BaseActivity() {
 
     private lateinit var ad: Adapter<Row>
 
-    private val themes = arrayOf("Mosaïque", "Motion 3D", "Ambilight", "Cinéma Néon")
+    private val themes = arrayOf("Mosaïque", "Motion 3D", "Ambilight", "Cinéma Néon", "Verre")
 
     private val langs =listOf("fr" to "Français", "en" to "Anglais", "ar" to "Arabe", "orig" to "Version originale")
 
@@ -27,11 +27,12 @@ class SettingsActivity : BaseActivity() {
         setTop("Paramètres")
 
         val rows = listOfNotNull(
-            Row("Thème", "Mosaïque : tuiles · Motion 3D : carrousels en relief · Ambilight : fond à la couleur du film · Cinéma Néon : grande image et rangées", { themes[Prefs.theme.coerceIn(themes.indices)] }) {
+            Row("Thème", if (Glass.on) "Change tout l'aspect de l'appli" else "Mosaïque : tuiles · Motion 3D : carrousels en relief · Ambilight : fond à la couleur du film · Cinéma Néon : grande image et rangées · Verre : panneaux de verre sur un mur d'affiches", { themes[Prefs.theme.coerceIn(themes.indices)] }) {
                 Prefs.theme = (Prefs.theme + 1) % themes.size
                 // Tous les écrans sont redessinés avec le nouveau thème, en repartant de l'accueil
                 startActivity(Intent(this, HomeActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK))
                 finish()
+                Neon.applyColors()
             },
             Row("Format du direct", "TS est le plus stable sur la plupart des serveurs", { if (Prefs.liveFormat == "ts") "TS · recommandé" else "HLS (m3u8)" }) {
                 Prefs.liveFormat = if (Prefs.liveFormat == "ts") "m3u8" else "ts"
@@ -87,6 +88,7 @@ class SettingsActivity : BaseActivity() {
         findViewById<TextView>(R.id.account).text = if (Repo.isXtream) {
             "Adresse du serveur : ${Prefs.server}\nUtilisateur : ${Prefs.user}\nExpire le : ${exp ?: "illimité"}" +
                 (Repo.maxConnections?.let { "\nConnexions max : $it" } ?: "") +
+                (if (Glass.on) Repo.daysLeft()?.let { "\n" + daysText(it) } ?: "" else "") +
                 "\n\n${Repo.live.size} chaînes · ${Repo.vod.size} films · ${Repo.series.size} séries"
         } else {
             "Playlist M3U\n${Prefs.m3u.take(60)}…\n\n${Repo.live.size} chaînes · ${Repo.vod.size} films · ${Repo.series.size} épisodes"

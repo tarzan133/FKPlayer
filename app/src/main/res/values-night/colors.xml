@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Theme Verre : les dossiers « -night » ne servent qu'a lui (voir Neon.applyColors) -->
+<resources>
+    <color name="bg">#0B0F1A</color>
+    <color name="surface">#0E1F3F</color>
+    <color name="text">#FFFFFF</color>
+    <color name="text2">#D3DCEC</color>
+    <color name="muted">#A7B1C2</color>
+    <color name="violet">#007BFF</color>
+    <color name="violet_deep">#0E1F3F</color>
+    <color name="violet_light">#00C2FF</color>
+    <color name="pink">#00C2FF</color>
+    <color name="cyan">#35C9FF</color>
+    <color name="cyan_light">#7CD8FF</color>
+    <color name="text_soft">#FFFFFF</color>
+    <color name="text3">#D3DCEC</color>
+</resources>

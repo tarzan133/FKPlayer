@@ -43,6 +43,8 @@ fun duration(ms: Long): String {
     return if (h > 0) String.format("%d:%02d:%02d", h, m, sec) else String.format("%02d:%02d", m, sec)
 }
 
+fun daysText(d: Long) = if (d > 1) "$d jours restants" else "$d jour restant"
+
 fun initials(name: String): String {
     val w = name.replace(Regex("[^\\p{L}\\p{N} ]"), " ").trim().split(Regex("\\s+")).filter { it.isNotEmpty() }
     return when {
@@ -94,6 +96,7 @@ fun RecyclerView.fast(): RecyclerView {
 /* ---------- Image à proportions fixes (affiches 2:3) ---------- */
 
 class RatioImageView @JvmOverloads constructor(c: Context, a: AttributeSet? = null) : AppCompatImageView(c, a) {
+    init { if (Glass.on) Glass.round(this, resources.displayMetrics.density * 11) }
     var ratio = 1.5f
         set(v) { field = v; requestLayout() }
     override fun onMeasure(w: Int, h: Int) {
@@ -162,12 +165,12 @@ open class BaseActivity : AppCompatActivity() {
         Repo.init(applicationContext)
     }
 
-    /** Fond selon le thème : bleu nuit (Motion 3D), couleur de l'affiche (Ambilight) ou néon. Le lecteur garde son fond noir. */
+    /** Fond selon le thème : bleu nuit (Motion 3D), couleur de l'affiche (Ambilight), néon ou mur d'affiches (Verre). Le lecteur garde son fond noir. */
     override fun setContentView(layoutResID: Int) {
         super.setContentView(layoutResID)
         if (this is PlayerActivity) return
         val root = findViewById<ViewGroup>(android.R.id.content).getChildAt(0) ?: return
-        if (Fx3d.on) root.setBackgroundResource(R.drawable.bg_3d) else if (Ambi.on) Ambi.install(this, root) else if (Neon.on) Neon.install(this, root)
+        if (Fx3d.on) root.setBackgroundResource(R.drawable.bg_3d) else if (Ambi.on) Ambi.install(this, root) else if (Neon.on) Neon.install(this, root) else if (Glass.on) Glass.install(this, root)
     }
 
     /** Le lecteur et l'écran de démarrage n'affichent pas la fenêtre de mise à jour (pas d'interruption de la vidéo). */
@@ -199,6 +202,19 @@ open class BaseActivity : AppCompatActivity() {
         (findViewById<View>(R.id.title) as? TextView)?.text = title
         (findViewById<View>(R.id.chip) as? TextView)?.let { c ->
             if (chip.isNullOrBlank()) c.visibility = View.GONE else { c.text = chip; c.visibility = View.VISIBLE }
+        }
+    }
+
+    /** Année, genre, durée, note : une ligne de texte, ou des pastilles (thème Verre, note d'abord). */
+    fun setMeta(parts: List<String>) {
+        findViewById<TextView>(R.id.meta).text = parts.joinToString("  ·  ")
+        val box = findViewById<ViewGroup>(R.id.chips) ?: return
+        box.removeAllViews()
+        parts.sortedByDescending { it.startsWith("★") }.forEach {
+            val t = LayoutInflater.from(this).inflate(R.layout.item_chip, box, false) as TextView
+            t.text = it
+            if (it.startsWith("★")) t.setTextColor(0xFFFFD04A.toInt())
+            box.addView(t)
         }
     }
 
@@ -241,20 +257,21 @@ open class BaseActivity : AppCompatActivity() {
 
     /** Rangée « Titres similaires » : affichée seulement si des titres vraiment proches sont trouvés. */
     fun similarRow(rv: RecyclerView, title: View, of: Item, width: Int, info: Repo.Info?) {
-        rv.visibility = View.GONE; title.visibility = View.GONE
+        val panel = (rv.parent as View).takeIf { it.tag == "glass" && it.id == R.id.simPanel }  // Verre : pas de panneau vide
+        listOfNotNull(rv, title, panel).forEach { it.visibility = View.GONE }
         lifecycleScope.launch {
             val list = try { Repo.similar(of, info) } catch (e: Exception) { emptyList() }
             if (isFinishing || isDestroyed || list.isEmpty()) return@launch
             fillSimilar(rv, list, width)
-            rv.visibility = View.VISIBLE; title.visibility = View.VISIBLE
+            listOfNotNull(rv, title, panel).forEach { it.visibility = View.VISIBLE }
         }
     }
 
     private fun fillSimilar(rv: RecyclerView, list: List<Item>, width: Int) {
         rv.layoutManager = androidx.recyclerview.widget.LinearLayoutManager(this, androidx.recyclerview.widget.LinearLayoutManager.HORIZONTAL, false)
-        val ad = Adapter<Item>(R.layout.item_poster, 1.07f) { v, x, _ ->
+        val ad = Adapter<Item>(if (Glass.on) R.layout.item_poster_row else R.layout.item_poster, 1.07f) { v, x, _ ->
             v.layoutParams = v.layoutParams.apply { this.width = dp(width) }
-            v.findViewById<TextView>(R.id.name).text = x.name
+            v.findViewById<TextView>(R.id.name).let { t -> t.text = x.name; if (Glass.on && width < 80) t.visibility = View.GONE }
             v.findViewById<TextView>(R.id.ini).text = x.name.take(40)
             val img = v.findViewById<RatioImageView>(R.id.img)
             if (x.icon != null) img.load(x.icon) { crossfade(true) } else img.clear()

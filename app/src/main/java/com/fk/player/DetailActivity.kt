@@ -21,8 +21,8 @@ class DetailActivity : BaseActivity() {
         movie = Repo.byKey(intent.getStringExtra("key") ?: "") ?: run { finish(); return }
 
         findViewById<TextView>(R.id.title).text = movie.name
-        findViewById<TextView>(R.id.meta).text = movie.rating?.let { "★ $it" } ?: ""
-        movie.icon?.let { findViewById<ImageView>(R.id.cover).load(it) { crossfade(true); listener(onSuccess = { _, r -> Ambi.tint(this@DetailActivity, r.drawable) }) }; findViewById<ImageView>(R.id.backdrop).load(it) }
+        setMeta(listOfNotNull(movie.rating?.let { "★ $it" }))
+        movie.icon?.let { findViewById<ImageView>(R.id.cover).load(it) { crossfade(true); listener(onSuccess = { _, r -> Ambi.tint(this@DetailActivity, r.drawable) }) }; findViewById<ImageView>(R.id.backdrop)?.load(it) }
 
         val favBtn = findViewById<TextView>(R.id.favBtn)
         fun favLabel() { favBtn.text = if (Prefs.isFav(movie.key)) "♥  Dans Ma liste" else "♡  Ma liste" }
@@ -37,13 +37,13 @@ class DetailActivity : BaseActivity() {
         lifecycleScope.launch {
             val i = Repo.vodInfo(movie.id)
             // Genres, acteurs et réalisateur de la fiche servent à trouver les titres proches
-            similarRow(findViewById(R.id.similar), findViewById(R.id.simTitle), movie, 110, i)
+            similarRow(findViewById(R.id.similar), findViewById(R.id.simTitle), movie, if (Glass.on) 84 else 110, i)
             i ?: return@launch
             findViewById<TextView>(R.id.plot).text = i.plot ?: ""
-            findViewById<TextView>(R.id.meta).text = listOfNotNull(i.year, i.genre, i.duration, movie.rating?.let { "★ $it" }).joinToString("  ·  ")
+            setMeta(listOfNotNull(i.year, i.genre, i.duration, movie.rating?.let { "★ $it" }))
             findViewById<TextView>(R.id.cast).text = listOfNotNull(i.director?.let { "Réalisation : $it" }, i.cast?.let { "Avec : $it" }).joinToString("\n")
             if (movie.icon == null) i.cover?.let { findViewById<ImageView>(R.id.cover).load(it) { listener(onSuccess = { _, r -> Ambi.tint(this@DetailActivity, r.drawable) }) } }
-            i.backdrop?.let { findViewById<ImageView>(R.id.backdrop).load(it) { crossfade(true) } }
+            i.backdrop?.let { findViewById<ImageView>(R.id.backdrop)?.load(it) { crossfade(true) } }
             i.trailer?.let { t -> findViewById<View>(R.id.btnTrailer).apply { visibility = View.VISIBLE; setOnClickListener { trailer(t) } } }
         }
     }
