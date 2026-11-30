@@ -162,12 +162,12 @@ open class BaseActivity : AppCompatActivity() {
         Repo.init(applicationContext)
     }
 
-    /** Fond selon le thème : bleu nuit (Motion 3D) ou couleur de l'affiche (Ambilight). Le lecteur garde son fond noir. */
+    /** Fond selon le thème : bleu nuit (Motion 3D), couleur de l'affiche (Ambilight) ou néon. Le lecteur garde son fond noir. */
     override fun setContentView(layoutResID: Int) {
         super.setContentView(layoutResID)
         if (this is PlayerActivity) return
         val root = findViewById<ViewGroup>(android.R.id.content).getChildAt(0) ?: return
-        if (Fx3d.on) root.setBackgroundResource(R.drawable.bg_3d) else if (Ambi.on) Ambi.install(this, root)
+        if (Fx3d.on) root.setBackgroundResource(R.drawable.bg_3d) else if (Ambi.on) Ambi.install(this, root) else if (Neon.on) Neon.install(this, root)
     }
 
     /** Le lecteur et l'écran de démarrage n'affichent pas la fenêtre de mise à jour (pas d'interruption de la vidéo). */

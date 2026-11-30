@@ -2,4 +2,6 @@
 <resources>
     <!-- État du fond Ambilight, accroché à la vue racine de l'écran -->
     <item name="ambi" type="id" />
+    <!-- Contour néon déjà posé sur la case -->
+    <item name="neon" type="id" />
 </resources>

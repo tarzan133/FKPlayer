@@ -16,7 +16,7 @@ class SettingsActivity : BaseActivity() {
 
     private lateinit var ad: Adapter<Row>
 
-    private val themes = arrayOf("Mosaïque", "Motion 3D", "Ambilight")
+    private val themes = arrayOf("Mosaïque", "Motion 3D", "Ambilight", "Cinéma Néon")
 
     private val langs =listOf("fr" to "Français", "en" to "Anglais", "ar" to "Arabe", "orig" to "Version originale")
 
@@ -27,7 +27,7 @@ class SettingsActivity : BaseActivity() {
         setTop("Paramètres")
 
         val rows = listOfNotNull(
-            Row("Thème", "Mosaïque : tuiles · Motion 3D : carrousels en relief · Ambilight : fond à la couleur du film", { themes[Prefs.theme.coerceIn(0, 2)] }) {
+            Row("Thème", "Mosaïque : tuiles · Motion 3D : carrousels en relief · Ambilight : fond à la couleur du film · Cinéma Néon : grande image et rangées", { themes[Prefs.theme.coerceIn(themes.indices)] }) {
                 Prefs.theme = (Prefs.theme + 1) % themes.size
                 // Tous les écrans sont redessinés avec le nouveau thème, en repartant de l'accueil
                 startActivity(Intent(this, HomeActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK))

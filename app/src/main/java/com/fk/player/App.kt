@@ -130,7 +130,7 @@ object Prefs {
     var autoNext: Boolean get() = sp.getBoolean("next", true); set(v) = putB("next", v)
     var frFirst: Boolean get() = sp.getBoolean("frfirst", true); set(v) = putB("frfirst", v)
     var sort: Int get() = sp.getInt("sort", Repo.SORT_RECENT); set(v) = putI("sort", v)
-    /** 0 = Mosaïque, 1 = Motion 3D, 2 = Ambilight */
+    /** 0 = Mosaïque, 1 = Motion 3D, 2 = Ambilight, 3 = Cinéma Néon */
     var theme: Int get() = sp.getInt("theme", 0); set(v) = putI("theme", v)
     /** Synchro du son en ms (négatif = image retardée). */
     var audioDelay: Int get() = sp.getInt("adelay", 0); set(v) = putI("adelay", v)

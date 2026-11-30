@@ -8,6 +8,9 @@ import android.animation.ObjectAnimator
 import android.animation.ValueAnimator
 import androidx.lifecycle.lifecycleScope
 import coil.load
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.launch
 
 /** Accueil « Mosaïque » : grande tuile Direct + Films, Séries, Ma liste, Recherche, Paramètres. */
@@ -16,7 +19,7 @@ class HomeActivity : BaseActivity() {
     override fun onCreate(b: Bundle?) {
         super.onCreate(b)
         if (needData()) return
-        setContentView(if (Fx3d.on) R.layout.activity_home_3d else R.layout.activity_home)
+        setContentView(if (Fx3d.on) R.layout.activity_home_3d else if (Neon.on) R.layout.activity_home_neon else R.layout.activity_home)
 
         val live = findViewById<View>(R.id.tileLive)
         val films = findViewById<View>(R.id.tileFilms)
@@ -37,15 +40,19 @@ class HomeActivity : BaseActivity() {
             val scroll = findViewById<android.widget.HorizontalScrollView>(R.id.homeScroll)
             Fx3d.row(scroll, listOf(search, films, live, series, fav, settings))
             scroll.post { scroll.scrollTo((live.parent as View).left + (live.left + live.right) / 2 - scroll.width / 2, 0) }
+        } else if (Neon.on) {
+            neonHome()
         } else {
             live.focusScale(1.02f)
             listOf(films, series, fav, search, settings).forEach { it.focusScale(1.04f) }
             popIn(live, films, series, fav, search, settings)
         }
-        pulse(findViewById(R.id.liveDot))
-        equalizer(findViewById(R.id.eq1), findViewById(R.id.eq2), findViewById(R.id.eq3))
-        swing(findViewById(R.id.fanA), -9f, -13f)
-        swing(findViewById(R.id.fanB), 7f, 11f)
+        if (!Neon.on) {
+            pulse(findViewById(R.id.liveDot))
+            equalizer(findViewById(R.id.eq1), findViewById(R.id.eq2), findViewById(R.id.eq3))
+            swing(findViewById(R.id.fanA), -9f, -13f)
+            swing(findViewById(R.id.fanB), 7f, 11f)
+        }
 
         live.requestFocus()
 
@@ -63,7 +70,7 @@ class HomeActivity : BaseActivity() {
             lifecycleScope.launch {
                 val before = Prefs.server
                 try {
-                    if (Repo.cacheAge() > 6 * 3600_000L || Repo.serverMoved()) { Repo.load(preferCache = false) { }; refreshTexts() }
+                    if (Repo.cacheAge() > 6 * 3600_000L || Repo.serverMoved()) { Repo.load(preferCache = false) { }; refreshTexts(); neonRows() }
                 } catch (_: Exception) { }
                 if (Prefs.server != before) toast("Nouvelle adresse du serveur : ${Prefs.server}")
             }
@@ -74,6 +81,121 @@ class HomeActivity : BaseActivity() {
         super.onResume()
         refreshTexts()
         resumeRow()
+        neonRows()
+        // À l'ouverture, le focus est posé avant que les textes soient prêts (ou pas du tout en tactile)
+        if (Neon.on && Repo.loaded) {
+            menuHero(currentFocus ?: findViewById(R.id.tileLive))
+            // « Continuer à regarder » vient peut-être d'apparaître au-dessus de la rangée choisie
+            findViewById<android.widget.ScrollView>(R.id.rows).let { r -> r.postDelayed({ currentFocus?.let { r.findContainingRow(it) }?.let { r.smoothScrollTo(0, it.top) } }, 100) }
+        }
+    }
+
+    /* ---------- Cinéma Néon ---------- */
+
+    private var heroJob: Job? = null
+
+    private fun neonHome() {
+        findViewById<View>(R.id.aur2).visibility = View.GONE  // coupé net par le bas de la grande image
+        val rows = findViewById<android.widget.ScrollView>(R.id.rows)
+        window.decorView.viewTreeObserver.addOnGlobalFocusChangeListener { _, now ->
+            now ?: return@addOnGlobalFocusChangeListener
+            menuHero(now)
+            // La rangée choisie se cale en haut, titre compris ; le menu remet la première
+            val row = rows.findContainingRow(now)
+            if (row != null) rows.post { rows.smoothScrollTo(0, row.top) } else if (now.parent === findViewById<View>(R.id.tileLive).parent) rows.smoothScrollTo(0, 0)
+        }
+        // Image de fond qui respire lentement
+        listOf("scaleX", "scaleY").forEach { p ->
+            ObjectAnimator.ofFloat(findViewById<View>(R.id.heroImg), p, 1f, 1.08f).apply {
+                duration = 12_000; repeatMode = ValueAnimator.REVERSE; repeatCount = ValueAnimator.INFINITE; start()
+            }
+        }
+    }
+
+    private fun android.widget.ScrollView.findContainingRow(v: View): View? {
+        val box = getChildAt(0)
+        var x: View? = v
+        while (x != null && x.parent !== box) x = x.parent as? View
+        return x
+    }
+
+    /** Menu choisi : son nom et ses chiffres en grand, sur l'image du dernier film ajouté. */
+    private fun menuHero(v: View) {
+        val (title, sub) = when (v.id) {
+            R.id.tileLive -> "TV en direct" to R.id.liveLast
+            R.id.tileFilms -> "Films" to R.id.filmsSub
+            R.id.tileSeries -> "Séries" to R.id.seriesSub
+            R.id.tileFav -> "Ma liste" to R.id.favSub
+            R.id.tileSearch -> "Recherche" to 0
+            R.id.tileSettings -> "Paramètres" to 0
+            else -> return
+        }
+        hero(title, if (sub != 0) findViewById<TextView>(sub).text else "", Repo.vod.firstOrNull { it.icon != null })
+    }
+
+    private fun hero(title: String, meta: CharSequence, item: Item?, details: Boolean = false) {
+        findViewById<TextView>(R.id.heroTitle).text = title
+        findViewById<TextView>(R.id.heroMeta).text = meta
+        val plot = findViewById<TextView>(R.id.heroPlot); plot.text = ""
+        val img = findViewById<android.widget.ImageView>(R.id.heroImg)
+        heroJob?.cancel()
+        heroJob = lifecycleScope.launch {
+            delay(350)  // on ne charge rien pour les affiches seulement traversées
+            if (item?.icon != null) img.load(item.icon) { crossfade(400) } else img.clear()
+            if (item?.type != Type.MOVIE) return@launch
+            val i = Repo.vodInfo(item.id)
+            ensureActive()  // vodInfo avale l'annulation : sans ça, la fiche d'un autre titre s'afficherait
+            i ?: return@launch
+            i.backdrop?.let { img.load(it) { crossfade(400) } }
+            if (details) {
+                plot.text = i.plot ?: ""
+                listOfNotNull(i.year, i.genre, i.duration, item.rating?.let { "★ $it" }).joinToString("  ·  ").let { if (it.isNotEmpty()) findViewById<TextView>(R.id.heroMeta).text = it }
+            }
+        }
+    }
+
+    private fun itemHero(it: Item, series: String? = null) = hero(series ?: it.name, if (series != null) it.name else it.rating?.let { r -> "★ $r" } ?: "", it, details = true)
+
+    private val newAds = HashMap<Int, Adapter<Item>>()
+
+    private fun neonRows() {
+        if (!Neon.on || !Repo.loaded) return
+        newRow(R.id.newFilms, R.id.newFilmsTitle, Repo.vod)
+        newRow(R.id.newSeries, R.id.newSeriesTitle, Repo.series)
+    }
+
+    private fun newRow(id: Int, titleId: Int, all: List<Item>) {
+        val rv = findViewById<androidx.recyclerview.widget.RecyclerView>(id) ?: return
+        val list = Repo.sorted(all, Repo.SORT_RECENT).take(20)
+        val vis = if (list.isEmpty()) View.GONE else View.VISIBLE
+        rv.visibility = vis; findViewById<View>(titleId).visibility = vis
+        val ad = newAds.getOrPut(id) {
+            Adapter<Item>(R.layout.item_poster, 1.07f) { v, it, _ -> bindPoster(v, it) }.also { a ->
+                a.focusTarget = R.id.card
+                a.onFocus = { it, _ -> itemHero(it) }
+                a.onClick = { _, i -> open(a.items, i) }
+                rv.layoutManager = androidx.recyclerview.widget.LinearLayoutManager(this, androidx.recyclerview.widget.LinearLayoutManager.HORIZONTAL, false)
+                rv.fast(); rv.adapter = a
+            }
+        }
+        if (ad.items != list) ad.items = list  // sinon l'affiche choisie perdrait le focus au retour
+    }
+
+    private fun bindPoster(v: View, it: Item) {
+        v.layoutParams = v.layoutParams.apply { width = dp(if (Neon.on) 108 else 96) }
+        v.findViewById<TextView>(R.id.name).text = it.name
+        v.findViewById<TextView>(R.id.ini).text = it.name.take(40)
+        val img = v.findViewById<RatioImageView>(R.id.img)
+        if (it.icon != null) img.load(it.icon) { crossfade(true) } else img.clear()
+        v.findViewById<View>(R.id.badge).visibility = View.GONE
+        v.findViewById<View>(R.id.fav).visibility = View.GONE
+    }
+
+    /** Retour depuis une rangée : on remonte au menu au lieu de quitter l'appli. */
+    @Deprecated("Deprecated in Java")
+    override fun onBackPressed() {
+        if (Neon.on && findViewById<View>(R.id.rows)?.hasFocus() == true) findViewById<View>(R.id.tileLive).requestFocus()
+        else @Suppress("DEPRECATION") super.onBackPressed()
     }
 
     /* ---------- Continuer à regarder ---------- */
@@ -87,16 +209,11 @@ class HomeActivity : BaseActivity() {
         val vis = if (list.isEmpty()) View.GONE else View.VISIBLE
         rv.visibility = vis; findViewById<View>(R.id.resumeTitle)?.visibility = vis
         val ad = resumeAd ?: Adapter<Pair<Item, String?>>(R.layout.item_poster, 1.07f) { v, (it, _), _ ->
-            v.layoutParams = v.layoutParams.apply { width = dp(96) }
-            v.findViewById<TextView>(R.id.name).text = it.name
-            v.findViewById<TextView>(R.id.ini).text = it.name.take(40)
-            val img = v.findViewById<RatioImageView>(R.id.img)
-            if (it.icon != null) img.load(it.icon) { crossfade(true) } else img.clear()
-            v.findViewById<View>(R.id.badge).visibility = View.GONE
-            v.findViewById<View>(R.id.fav).visibility = View.GONE
+            bindPoster(v, it)
             v.findViewById<android.widget.ProgressBar>(R.id.resume).apply { progress = Prefs.progress(it.key); visibility = View.VISIBLE }
         }.also { a ->
             a.focusTarget = R.id.card
+            if (Neon.on) a.onFocus = { (it, series), _ -> itemHero(it, series) }
             a.onClick = { (it, series), _ ->
                 // Épisode : on ouvre la fiche de la série (elle se place sur l'épisode commencé) ; sinon lecture directe
                 val serie = series?.let { n -> Repo.series.firstOrNull { s -> s.name == n } }

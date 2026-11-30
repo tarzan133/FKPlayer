@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Tube néon : traits de plus en plus fins et vifs, superposés -->
+<selector xmlns:android="http://schemas.android.com/apk/res/android">
+  <item android:state_focused="true"><layer-list>
+    <item><shape><stroke android:width="10dp" android:color="#40FF2E9A"/><corners android:radius="10dp"/></shape></item>
+    <item><shape><stroke android:width="6dp" android:color="#80FF2E9A"/><corners android:radius="10dp"/></shape></item>
+    <item><shape><stroke android:width="3dp" android:color="#FF8CCB"/><corners android:radius="10dp"/></shape></item>
+  </layer-list></item>
+  <item><shape><solid android:color="#00000000"/></shape></item>
+</selector>

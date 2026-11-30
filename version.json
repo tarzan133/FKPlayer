@@ -1,6 +1,6 @@
 {
-  "code": 23,
-  "name": "2.9.3",
+  "code": 24,
+  "name": "2.10",
   "url": "https://github.com/tarzan133/FKPlayer/raw/main/FKPlayer.apk",
-  "notes": "Image : les flux HLS démarrent sur la meilleure qualité. Film ou épisode illisible : message clair au lieu d'une longue attente."
+  "notes": "Nouveau thème « Cinéma Néon » (Paramètres → Thème) : grande image et rangées. Nouveau logo."
 }

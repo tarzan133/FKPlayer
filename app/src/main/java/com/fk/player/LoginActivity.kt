@@ -50,7 +50,7 @@ class LoginActivity : BaseActivity() {
         m3u.setOnEditorActionListener { _, a, _ -> if (a == EditorInfo.IME_ACTION_DONE) { submit(); true } else false }
         setTab(Prefs.mode == "m3u")
 
-        findViewById<View>(R.id.splashLogo).animate().rotationBy(360f).setDuration(1200).start()
+        popIn(findViewById(R.id.splashLogo))
         if (Prefs.mode.isNotEmpty()) connect(preferCache = true) else showForm(null)
     }
 
