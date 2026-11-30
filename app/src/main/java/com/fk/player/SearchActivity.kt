@@ -7,7 +7,6 @@ import android.view.View
 import android.widget.EditText
 import android.widget.ImageView
 import android.widget.TextView
-import androidx.recyclerview.widget.GridLayoutManager
 import androidx.recyclerview.widget.RecyclerView
 import androidx.lifecycle.lifecycleScope
 import coil.load
@@ -31,7 +30,7 @@ class SearchActivity : BaseActivity() {
 
         val grid = findViewById<RecyclerView>(R.id.grid)
         val span = (resources.displayMetrics.widthPixels / resources.displayMetrics.density / 130).toInt().coerceIn(4, 9)
-        grid.layoutManager = GridLayoutManager(this, span)
+        grid.layoutManager = GridLayout(this, span)
         ad = Adapter(R.layout.item_poster, 1.07f) { v, it, _ ->
             val img = v.findViewById<RatioImageView>(R.id.img)
             img.ratio = if (it.type == Type.LIVE) 0.75f else 1.5f

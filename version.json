@@ -1,6 +1,6 @@
 {
-  "code": 25,
-  "name": "2.11",
+  "code": 26,
+  "name": "2.12",
   "url": "https://github.com/tarzan133/FKPlayer/raw/main/FKPlayer.apk",
-  "notes": "Nouveau thème « Verre » par défaut : panneaux de verre, mur d'affiches, menu à gauche et ouverture animée. Les autres restent dans Paramètres → Thème."
+  "notes": "Défilement rapide corrigé : la sélection ne saute plus vers les bouquets ou le menu."
 }

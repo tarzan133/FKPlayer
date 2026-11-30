@@ -4,10 +4,12 @@ import android.animation.ObjectAnimator
 import android.animation.ValueAnimator
 import android.content.Context
 import android.content.Intent
+import android.graphics.Rect
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
 import android.util.AttributeSet
+import android.view.FocusFinder
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
@@ -17,6 +19,8 @@ import android.widget.Toast
 import androidx.appcompat.app.AppCompatActivity
 import androidx.appcompat.widget.AppCompatImageView
 import androidx.lifecycle.lifecycleScope
+import androidx.recyclerview.widget.GridLayoutManager
+import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
 import coil.dispose
 import coil.load
@@ -103,6 +107,42 @@ class RatioImageView @JvmOverloads constructor(c: Context, a: AttributeSet? = nu
         val width = View.MeasureSpec.getSize(w)
         setMeasuredDimension(width, (width * ratio).toInt())
     }
+}
+
+/* ---------- Listes qui gardent la ligne choisie ---------- */
+
+/**
+ * Pendant un défilement rapide, la ligne choisie dépasse un instant de l'écran. Un recalcul de la liste à ce moment (guide, logo)
+ * la jetait, et Android donnait le focus au premier élément de l'écran : on la garde toujours dans la mise en page.
+ */
+private fun LinearLayoutManager.keepFocused(extra: IntArray) {
+    val f = focusedChild ?: return
+    val v = orientation == RecyclerView.VERTICAL
+    extra[0] = maxOf(extra[0], if (v) paddingTop - getDecoratedTop(f) else paddingLeft - getDecoratedLeft(f))
+    extra[1] = maxOf(extra[1], if (v) getDecoratedBottom(f) - (height - paddingBottom) else getDecoratedRight(f) - (width - paddingRight))
+}
+
+/** Au bout d'une liste verticale, on n'en sort que vers un élément de la même colonne (sinon haut / bas sautait dans le menu ou les bouquets). */
+private fun LinearLayoutManager.stayInColumn(f: View, dir: Int, span: Int): View? {
+    if (orientation != RecyclerView.VERTICAL || dir != View.FOCUS_UP && dir != View.FOCUS_DOWN) return null
+    val row = findContainingItemView(f) ?: return null
+    val p = getPosition(row)
+    if (p / span != (if (dir == View.FOCUS_UP) 0 else (itemCount - 1) / span)) return null
+    val n = FocusFinder.getInstance().findNextFocus(f.rootView as ViewGroup, f, dir) ?: return f
+    val list = Rect(); val next = Rect()
+    (row.parent as View).getGlobalVisibleRect(list)
+    n.getGlobalVisibleRect(next)
+    return f.takeIf { next.right <= list.left || next.left >= list.right }
+}
+
+class ListLayout(c: Context, orientation: Int = VERTICAL) : LinearLayoutManager(c, orientation, false) {
+    override fun onInterceptFocusSearch(f: View, dir: Int) = stayInColumn(f, dir, 1)
+    override fun calculateExtraLayoutSpace(s: RecyclerView.State, extra: IntArray) { super.calculateExtraLayoutSpace(s, extra); keepFocused(extra) }
+}
+
+class GridLayout(c: Context, span: Int) : GridLayoutManager(c, span) {
+    override fun onInterceptFocusSearch(f: View, dir: Int) = stayInColumn(f, dir, spanCount)
+    override fun calculateExtraLayoutSpace(s: RecyclerView.State, extra: IntArray) { super.calculateExtraLayoutSpace(s, extra); keepFocused(extra) }
 }
 
 /* ---------- Adaptateur générique pour toutes les listes ---------- */
@@ -268,7 +308,7 @@ open class BaseActivity : AppCompatActivity() {
     }
 
     private fun fillSimilar(rv: RecyclerView, list: List<Item>, width: Int) {
-        rv.layoutManager = androidx.recyclerview.widget.LinearLayoutManager(this, androidx.recyclerview.widget.LinearLayoutManager.HORIZONTAL, false)
+        rv.layoutManager = ListLayout(this, RecyclerView.HORIZONTAL)
         val ad = Adapter<Item>(if (Glass.on) R.layout.item_poster_row else R.layout.item_poster, 1.07f) { v, x, _ ->
             v.layoutParams = v.layoutParams.apply { this.width = dp(width) }
             v.findViewById<TextView>(R.id.name).let { t -> t.text = x.name; if (Glass.on && width < 80) t.visibility = View.GONE }

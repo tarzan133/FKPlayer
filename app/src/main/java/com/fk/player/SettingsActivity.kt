@@ -5,7 +5,6 @@ import android.os.Bundle
 import android.widget.TextView
 import androidx.appcompat.app.AlertDialog
 import androidx.lifecycle.lifecycleScope
-import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
 import kotlinx.coroutines.launch
 
@@ -71,7 +70,7 @@ class SettingsActivity : BaseActivity() {
         )
 
         val list = findViewById<RecyclerView>(R.id.list)
-        list.layoutManager = LinearLayoutManager(this)
+        list.layoutManager = ListLayout(this)
         ad = Adapter(R.layout.item_setting, 1.02f) { v, r, _ ->
             v.findViewById<TextView>(R.id.name).text = r.name
             v.findViewById<TextView>(R.id.hint).text = r.hint

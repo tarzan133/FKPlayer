@@ -6,7 +6,6 @@ import android.widget.ImageView
 import android.widget.ProgressBar
 import android.widget.TextView
 import androidx.lifecycle.lifecycleScope
-import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
 import coil.load
 import kotlinx.coroutines.launch
@@ -41,7 +40,7 @@ class SeriesActivity : BaseActivity() {
         favBtn.setOnClickListener { Prefs.toggleFav(serie.key); favLabel() }
 
         val sl = findViewById<RecyclerView>(R.id.seasons)
-        sl.layoutManager = LinearLayoutManager(this, LinearLayoutManager.HORIZONTAL, false)
+        sl.layoutManager = ListLayout(this, RecyclerView.HORIZONTAL)
         seasonAd = Adapter(R.layout.item_season) { v, s, i ->
             v.isActivated = i == selSeason
             (v as TextView).text = "Saison $s"
@@ -51,7 +50,7 @@ class SeriesActivity : BaseActivity() {
         sl.adapter = seasonAd
 
         val el = findViewById<RecyclerView>(R.id.episodes)
-        el.layoutManager = LinearLayoutManager(this)
+        el.layoutManager = ListLayout(this)
         epAd = Adapter(R.layout.item_episode, 1.02f) { v, e, _ ->
             v.findViewById<TextView>(R.id.epNum).text = "É${e.num}"
             v.findViewById<TextView>(R.id.name).text = "${e.num}. ${e.title}"

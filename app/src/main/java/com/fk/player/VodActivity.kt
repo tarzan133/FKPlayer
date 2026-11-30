@@ -6,7 +6,6 @@ import android.widget.ImageView
 import android.widget.ProgressBar
 import android.widget.TextView
 import androidx.appcompat.app.AlertDialog
-import androidx.recyclerview.widget.GridLayoutManager
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
 import coil.load
@@ -80,7 +79,7 @@ class VodActivity : BaseActivity() {
 
         catList = findViewById<RecyclerView>(R.id.cats).fast()
         grid.fast()
-        catList.layoutManager = LinearLayoutManager(this)
+        catList.layoutManager = ListLayout(this)
         catAd = Adapter(R.layout.item_cat, 1.03f) { v, c, i ->
             v.isActivated = i == selCat
             v.findViewById<TextView>(R.id.name).text = c.name
@@ -99,7 +98,7 @@ class VodActivity : BaseActivity() {
         // Colonnes adaptées à la largeur de l'écran
         val span = (resources.displayMetrics.widthPixels / resources.displayMetrics.density / 140).toInt().coerceIn(4, 8) - 1
         // Motion 3D : une rangée d'affiches en carrousel au lieu de la grille
-        grid.layoutManager = if (Fx3d.on) LinearLayoutManager(this, LinearLayoutManager.HORIZONTAL, false) else GridLayoutManager(this, span.coerceAtLeast(3))
+        grid.layoutManager = if (Fx3d.on) ListLayout(this, RecyclerView.HORIZONTAL) else GridLayout(this, span.coerceAtLeast(3))
         gridAd = Adapter(R.layout.item_poster, 1.07f) { v, it, _ ->
             if (Fx3d.on) v.layoutParams = v.layoutParams.apply { width = dp(170) }
             bindPoster(v, it)

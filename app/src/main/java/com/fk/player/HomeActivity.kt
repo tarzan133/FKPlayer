@@ -234,7 +234,7 @@ class HomeActivity : BaseActivity() {
                 a.focusTarget = R.id.card
                 a.onFocus = { it, _ -> itemHero(it) }
                 a.onClick = { _, i -> open(a.items, i) }
-                rv.layoutManager = androidx.recyclerview.widget.LinearLayoutManager(this, androidx.recyclerview.widget.LinearLayoutManager.HORIZONTAL, false)
+                rv.layoutManager = ListLayout(this, androidx.recyclerview.widget.RecyclerView.HORIZONTAL)
                 rv.fast(); rv.adapter = a
             }
         }
@@ -277,7 +277,7 @@ class HomeActivity : BaseActivity() {
             a.focusTarget = R.id.card
             if (big) a.onFocus = { (it, series), _ -> itemHero(it, series) }
             a.onClick = { (it, series), _ -> openResume(it, series) }
-            rv.layoutManager = androidx.recyclerview.widget.LinearLayoutManager(this, androidx.recyclerview.widget.LinearLayoutManager.HORIZONTAL, false)
+            rv.layoutManager = ListLayout(this, androidx.recyclerview.widget.RecyclerView.HORIZONTAL)
             rv.fast(); rv.adapter = a; resumeAd = a
         }
         ad.items = list

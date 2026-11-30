@@ -450,7 +450,7 @@ class PlayerActivity : BaseActivity() {
     private fun setupPanel() {
         panel = findViewById(R.id.livePanel)
         pCats = findViewById<RecyclerView>(R.id.panelCats).fast(); pChans = findViewById<RecyclerView>(R.id.panelChans).fast()
-        pCats.layoutManager = LinearLayoutManager(this); pChans.layoutManager = LinearLayoutManager(this)
+        pCats.layoutManager = ListLayout(this); pChans.layoutManager = ListLayout(this)
         pCatAd = Adapter(R.layout.item_cat, 1.03f) { v, c, i ->
             v.isActivated = i == pSel
             v.findViewById<TextView>(R.id.name).text = c.name

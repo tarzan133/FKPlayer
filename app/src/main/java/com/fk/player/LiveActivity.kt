@@ -55,8 +55,8 @@ class LiveActivity : BaseActivity() {
 
         catList = findViewById<RecyclerView>(R.id.cats).fast(); chList = findViewById<RecyclerView>(R.id.chans).fast()
         pv = findViewById(R.id.previewVideo)
-        catList.layoutManager = LinearLayoutManager(this)
-        chList.layoutManager = LinearLayoutManager(this)
+        catList.layoutManager = ListLayout(this)
+        chList.layoutManager = ListLayout(this)
 
         catAd = Adapter(R.layout.item_cat, 1.03f) { v, c, i ->
             v.isActivated = i == selCat
