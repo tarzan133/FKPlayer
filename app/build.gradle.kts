@@ -11,8 +11,8 @@ android {
         applicationId = "com.fk.player"
         minSdk = 21
         targetSdk = 34
-        versionCode = 21
-        versionName = "2.9.1"
+        versionCode = 22
+        versionName = "2.9.2"
     }
 
     buildTypes {

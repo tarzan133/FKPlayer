@@ -6,7 +6,7 @@ Lecteur IPTV pour box **Android TV / Fire TV**, pilotable à la télécommande.
 Dans l'appli **Downloader**, tape :
 
 ```
-https://github.com/alaeddine133/FKPlayer/raw/main/FKPlayer.apk
+https://github.com/tarzan133/FKPlayer/raw/main/FKPlayer.apk
 ```
 
 ## Fonctions

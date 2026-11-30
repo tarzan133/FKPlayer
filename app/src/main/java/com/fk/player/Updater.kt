@@ -20,7 +20,7 @@ import java.io.File
  * Android impose une dernière confirmation (bouton « Installer ») : impossible de l'éviter sans root.
  */
 object Updater {
-    private const val INFO = "https://raw.githubusercontent.com/alaeddine133/FKPlayer/main/version.json"
+    private const val INFO = "https://raw.githubusercontent.com/tarzan133/FKPlayer/main/version.json"
     private var lastCheck = 0L
     private var busy = false
     private var declined = 0L
