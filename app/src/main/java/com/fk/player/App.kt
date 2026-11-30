@@ -113,8 +113,11 @@ object Prefs {
     var origin: String get() = str("origin"); set(v) = putS("origin", v)
     var announced: String get() = str("announced"); set(v) = putS("announced", v)
     var backups: String get() = str("backups"); set(v) = putS("backups", v)
-    /** Nouveau compte saisi : on oublie l'historique d'adresses de l'ancien. */
-    fun newServer(s: String) { server = s; origin = ""; announced = "" }
+    /** Nouveau compte saisi : on oublie l'historique d'adresses de l'ancien (à appeler avant de changer « user »). */
+    fun newServer(s: String, newUser: String) {
+        server = s; origin = ""; announced = ""
+        if (newUser != user) backups = ""  // sinon les nouveaux codes partiraient chez l'ancien fournisseur
+    }
 
     // Lecteur
     var liveFormat: String get() = str("fmt", "ts"); set(v) = putS("fmt", v)

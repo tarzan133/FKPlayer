@@ -91,7 +91,7 @@ class HomeActivity : BaseActivity() {
             v.findViewById<TextView>(R.id.name).text = it.name
             v.findViewById<TextView>(R.id.ini).text = it.name.take(40)
             val img = v.findViewById<RatioImageView>(R.id.img)
-            if (it.icon != null) img.load(it.icon) { crossfade(true) } else img.setImageDrawable(null)
+            if (it.icon != null) img.load(it.icon) { crossfade(true) } else img.clear()
             v.findViewById<View>(R.id.badge).visibility = View.GONE
             v.findViewById<View>(R.id.fav).visibility = View.GONE
             v.findViewById<android.widget.ProgressBar>(R.id.resume).apply { progress = Prefs.progress(it.key); visibility = View.VISIBLE }
@@ -132,7 +132,7 @@ class HomeActivity : BaseActivity() {
         val chip = when {
             Repo.expDate != null -> {
                 val days = ((Repo.expDate!! - System.currentTimeMillis()) / 86_400_000L).coerceAtLeast(0)
-                "Abonnement · $days jours restants"
+                if (days > 1) "Abonnement · $days jours restants" else "Abonnement · $days jour restant"
             }
             Prefs.mode == "m3u" -> "Playlist M3U"
             else -> "Abonnement illimité"

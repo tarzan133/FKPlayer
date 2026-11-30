@@ -38,7 +38,7 @@ class SearchActivity : BaseActivity() {
             img.scaleType = if (it.type == Type.LIVE) ImageView.ScaleType.FIT_CENTER else ImageView.ScaleType.CENTER_CROP
             v.findViewById<TextView>(R.id.ini).text = it.name.take(40)
             v.findViewById<TextView>(R.id.name).text = it.name
-            if (it.icon != null) img.load(it.icon) { crossfade(true) } else img.setImageDrawable(null)
+            if (it.icon != null) img.load(it.icon) { crossfade(true) } else img.clear()
             val badge = v.findViewById<TextView>(R.id.badge)
             badge.text = when (it.type) { Type.LIVE -> "DIRECT"; Type.SERIES -> "SÉRIE"; else -> "FILM" }
             badge.visibility = View.VISIBLE
@@ -104,7 +104,7 @@ class SearchActivity : BaseActivity() {
         // Hors du fil d'affichage : la saisie reste fluide même avec 100 000 titres
         lifecycleScope.launch {
             val res = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) { Repo.search(q, t) }
-            if (query.text.toString() != q) return@launch  // une frappe plus récente arrive
+            if (query.text.toString() != q || types != t) return@launch  // une frappe ou un filtre plus récent arrive
             ad.items = res
             if (focusResults && res.isNotEmpty()) {
                 focusResults = false

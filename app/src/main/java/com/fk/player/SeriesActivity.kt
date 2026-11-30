@@ -56,7 +56,7 @@ class SeriesActivity : BaseActivity() {
             v.findViewById<TextView>(R.id.name).text = "${e.num}. ${e.title}"
             v.findViewById<TextView>(R.id.plot).text = e.plot ?: ""
             val t = v.findViewById<ImageView>(R.id.thumb)
-            (e.icon ?: cover)?.let { u -> t.load(u) { crossfade(true) } } ?: t.setImageDrawable(null)
+            (e.icon ?: cover)?.let { u -> t.load(u) { crossfade(true) } } ?: t.clear()
             val pr = v.findViewById<ProgressBar>(R.id.resume)
             val p = Prefs.progress("${Type.EPISODE}:${e.id}")
             if (p > 0) { pr.progress = p; pr.visibility = View.VISIBLE } else pr.visibility = View.GONE

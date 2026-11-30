@@ -1,6 +1,6 @@
 {
-  "code": 20,
-  "name": "2.9",
+  "code": 21,
+  "name": "2.9.1",
   "url": "https://github.com/alaeddine133/FKPlayer/raw/main/FKPlayer.apk",
-  "notes": "Nouveau : « Continuer à regarder » sur l'Accueil, badge « Nouveau » sur les séries de Ma liste, recherche vocale, mise en veille et synchro du son (touche Menu pendant la lecture), sauvegarde de Ma liste par QR code."
+  "notes": "Corrections : plantage sur l'écran de connexion, bandeau et reprise du lecteur, son doublé dans le Direct, listes effacées par une erreur du serveur, titres M3U avec virgule, recherche, Accueil Motion 3D."
 }

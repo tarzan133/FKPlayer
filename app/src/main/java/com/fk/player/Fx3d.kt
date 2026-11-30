@@ -77,6 +77,16 @@ object Fx3d {
         }
         scroll.viewTreeObserver.addOnScrollChangedListener { update() }
         scroll.viewTreeObserver.addOnGlobalLayoutListener { update() }
-        tiles.forEach { t -> t.setOnFocusChangeListener { v, f -> if (f) scroll.smoothScrollTo(centerOf(v) - scroll.width / 2, 0) } }
+        // Avant la mise en page, le défilement partirait vers 0 et décalerait le carrousel à l'ouverture
+        tiles.forEach { t -> t.setOnFocusChangeListener { v, f -> if (f && v.isLaidOut) scroll.smoothScrollTo(centerOf(v) - scroll.width / 2, 0) } }
+        // « Continuer à regarder » prend de la place : les tuiles rétrécissent au lieu d'être coupées (1,12 = relief de la tuile centrale)
+        val heights = tiles.map { it.layoutParams.height }
+        scroll.addOnLayoutChangeListener { _, _, t, _, b, _, ot, _, ob ->
+            if (b - t == ob - ot) return@addOnLayoutChangeListener
+            scroll.post {
+                tiles.forEachIndexed { i, v -> v.layoutParams = v.layoutParams.apply { height = minOf(heights[i], (scroll.height / 1.12f).toInt()) } }
+                tiles.firstOrNull { it.isFocused }?.let { scroll.scrollTo(centerOf(it) - scroll.width / 2, 0) }
+            }
+        }
     }
 }

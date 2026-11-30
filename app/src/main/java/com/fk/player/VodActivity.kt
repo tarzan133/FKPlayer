@@ -182,7 +182,7 @@ class VodActivity : BaseActivity() {
         img.scaleType = if (it.type == Type.LIVE) ImageView.ScaleType.FIT_CENTER else ImageView.ScaleType.CENTER_CROP
         v.findViewById<TextView>(R.id.ini).text = it.name.take(40)
         v.findViewById<TextView>(R.id.name).text = it.name
-        if (it.icon != null) img.load(it.icon) { crossfade(true); listener(onError = { _, _ -> img.setImageDrawable(null) }) } else img.setImageDrawable(null)
+        if (it.icon != null) img.load(it.icon) { crossfade(true); listener(onError = { _, _ -> img.setImageDrawable(null) }) } else img.clear()
         val badge = v.findViewById<TextView>(R.id.badge)
         // Série de Ma liste avec de nouveaux épisodes depuis la dernière visite de sa fiche
         val isNew = it.type == Type.SERIES && Prefs.isFav(it.key) && Prefs.hasNew(it)
@@ -196,6 +196,10 @@ class VodActivity : BaseActivity() {
 
     override fun onResume() {
         super.onResume()
-        if (::gridAd.isInitialized) { gridAd.notifyItemRangeChanged(0, gridAd.itemCount); catAd.notifyItemRangeChanged(0, catAd.itemCount) }
+        if (::gridAd.isInitialized) {
+            // Film terminé ou retiré de Ma liste depuis sa fiche : il ne doit plus apparaître ici
+            cats.getOrNull(selCat)?.let { c -> if (c.id in setOf(K_FAV, K_RESUME, K_FILMS, K_SER, K_CH) && sortedFor(c) != gridAd.items) show() }
+            gridAd.notifyItemRangeChanged(0, gridAd.itemCount); catAd.notifyItemRangeChanged(0, catAd.itemCount)
+        }
     }
 }

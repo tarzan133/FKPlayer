@@ -29,7 +29,9 @@
                 android:layout_height="match_parent"
                 android:layout_weight="1"
                 android:clipToPadding="false"
+                android:paddingLeft="8dp"
                 android:paddingTop="4dp"
+                android:paddingRight="8dp"
                 android:paddingBottom="24dp"
                 android:scrollbars="none" />
 

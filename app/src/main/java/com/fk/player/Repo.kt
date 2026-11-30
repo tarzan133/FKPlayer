@@ -81,7 +81,9 @@ object Repo {
     fun origin(link: String): String? = try {
         val t = link.trim()
         val u = java.net.URI(if ("://" in t) t else "http://$t")
-        if (u.host.isNullOrBlank()) null else "${u.scheme}://${u.host}" + (if (u.port > 0) ":${u.port}" else "")
+        // Nom avec « _ » : java.net.URI ne donne pas d'hôte, seulement « hote:port » d'un bloc
+        val hp = if (u.host != null) u.host + (if (u.port > 0) ":${u.port}" else "") else u.rawAuthority?.substringAfterLast('@')
+        if (hp.isNullOrBlank()) null else "${u.scheme.lowercase()}://$hp"
     } catch (e: Exception) { null }
 
     /** Adresse annoncée par le serveur dans « server_info », ou null. */
@@ -103,7 +105,8 @@ object Repo {
      */
     private suspend fun authOnline(): String = withContext(Dispatchers.IO) {
         var first: Exception? = null  // l'erreur de l'adresse saisie est la plus parlante pour l'utilisateur
-        for (s in candidates(Prefs.server, Prefs.announced, Prefs.backups)) {
+        // L'adresse d'origine reste essayée en dernier : après un passage sur un secours, elle a pu revenir
+        for (s in candidates(Prefs.server, Prefs.announced, Prefs.backups + "\n" + Prefs.origin)) {
             try {
                 val req = Request.Builder().url(apiAt(s, null)).header("User-Agent", FkPlayer.userAgent()).build()
                 val (body, moved) = http.newCall(req).execute().use { r ->
@@ -175,8 +178,9 @@ object Repo {
             fromCache = true
             return@withContext f
         }
+        // Nom unique : deux actualisations en même temps n'écrivent pas dans le même fichier
+        val tmp = File("${f.path}.${System.nanoTime()}.tmp")
         try {
-            val tmp = File(f.path + ".tmp")
             if (online != null) tmp.writeText(online()) else {
             val req = Request.Builder().url(url).header("User-Agent", FkPlayer.userAgent()).build()
             http.newCall(req).execute().use { r ->
@@ -184,11 +188,23 @@ object Repo {
                 r.body!!.byteStream().use { i -> tmp.outputStream().use { i.copyTo(it) } }
             }
             }
-            if (tmp.length() > 2 || !f.exists()) { if (!tmp.renameTo(f)) throw IOException("stockage plein") } else tmp.delete()
+            val first = tmp.bufferedReader().use { r ->
+                generateSequence { r.read().takeIf { it >= 0 }?.toChar() }.firstOrNull { !it.isWhitespace() && it != '\uFEFF' }
+            }
+            // Page d'erreur renvoyée à la place de la liste : on garde la bonne liste déjà sur la box
+            if (tmp.length() > 2 && f.exists() && !plausible(key, first)) throw IOException("réponse invalide du serveur")
+            if (tmp.length() > 2 || !f.exists()) { if (!tmp.renameTo(f)) throw IOException("stockage plein") }
             f
         } catch (e: Exception) {
             if (f.exists()) { fromCache = true; f } else throw e
-        }
+        } finally { tmp.delete() }
+    }
+
+    /** Le premier caractère correspond-il à ce qu'on attend : tableau pour les listes, objet pour les fiches, texte pour une playlist ? */
+    fun plausible(key: String, first: Char?): Boolean = when {
+        key == "m3u" -> first != null && first !in "<{["
+        key == "auth" || key.startsWith("serie_") || key.startsWith("vinfo_") -> first == '{'
+        else -> first == '['
     }
 
     private fun cacheFile() = File(cacheDir(), if (isXtream) "auth.json" else "m3u.json")
@@ -201,10 +217,11 @@ object Repo {
     /** Normalise le serveur saisi : ajoute http://, retire un éventuel chemin. */
     fun cleanServer(raw: String): String {
         var s = raw.trim()
-        if (!s.startsWith("http://") && !s.startsWith("https://")) s = "http://$s"
+        // « Http:// » : les claviers mettent souvent une majuscule au début
+        if (!s.startsWith("http://", true) && !s.startsWith("https://", true)) s = "http://$s"
         val u = Uri.parse(s)
         val port = if (u.port > 0) ":${u.port}" else ""
-        return "${u.scheme}://${u.host}$port"
+        return "${u.scheme?.lowercase()}://${u.host}$port"
     }
 
     /** Un lien M3U « get.php?username=…&password=… » est un compte Xtream : on le convertit. */
@@ -215,7 +232,7 @@ object Repo {
             val pass = u.getQueryParameter("password")
             if (u.path?.contains("get.php") == true && !user.isNullOrBlank() && !pass.isNullOrBlank()) {
                 val port = if (u.port > 0) ":${u.port}" else ""
-                Triple("${u.scheme}://${u.host}$port", user, pass)
+                Triple("${u.scheme?.lowercase()}://${u.host}$port", user, pass)
             } else null
         } catch (e: Exception) { null }
     }
@@ -229,12 +246,17 @@ object Repo {
     suspend fun load(preferCache: Boolean, progress: (String) -> Unit) = withContext(Dispatchers.Default) {
         fromCache = false
         if (isXtream) {
-            val auth = fetch("auth", "", preferCache) { authOnline() }
-            val o = try { JSONObject(auth.readText()) } catch (e: Exception) { throw IOException("réponse invalide du serveur") }
-            val ui = o.optJSONObject("user_info") ?: throw IOException("identifiants refusés")
-            if (ui.optInt("auth", 0) != 1) throw IOException("identifiants incorrects")
-            val st = ui.optString("status", "Active")
-            if (st.isNotBlank() && !st.equals("Active", true)) throw IOException("abonnement $st")
+            suspend fun account(cache: Boolean): JSONObject {
+                val auth = fetch("auth", "", cache) { authOnline() }
+                val o = try { JSONObject(auth.readText()) } catch (e: Exception) { throw IOException("réponse invalide du serveur") }
+                val ui = o.optJSONObject("user_info") ?: throw IOException("identifiants refusés")
+                if (ui.optInt("auth", 0) != 1) throw IOException("identifiants incorrects")
+                val st = ui.optString("status", "Active")
+                if (st.isNotBlank() && !st.equals("Active", true)) throw IOException("abonnement $st")
+                return ui
+            }
+            // Refus gardé sur la box (ex. abonnement renouvelé depuis) : on redemande au serveur avant de bloquer
+            val ui = try { account(preferCache) } catch (e: IOException) { if (preferCache && fromCache) account(false) else throw e }
             expDate = ui.optString("exp_date").toLongOrNull()?.times(1000)
             maxConnections = ui.optString("max_connections").ifBlank { null }
 
@@ -251,11 +273,12 @@ object Repo {
         } else {
             expDate = null
             progress("Téléchargement de la playlist…")
-            parseM3u(fetch("m3u", Prefs.m3u.trim(), preferCache))
+            val f = fetch("m3u", Prefs.m3u.trim(), preferCache)
+            try { parseM3u(f) } catch (e: IOException) { f.delete(); throw e }  // ne pas rester bloqué 24 h sur un mauvais fichier
         }
         synchronized(epgCache) { epgCache.clear() }
         val old = System.currentTimeMillis() - 7 * 24 * 3600_000L
-        cacheDir().listFiles()?.forEach { if ((it.name.startsWith("serie_") || it.name.startsWith("vinfo_")) && it.lastModified() < old) it.delete() }
+        cacheDir().listFiles()?.forEach { if ((it.name.startsWith("serie_") || it.name.startsWith("vinfo_") || it.name.endsWith(".tmp")) && it.lastModified() < old) it.delete() }
         loaded = true
     }
 
@@ -380,7 +403,8 @@ object Repo {
 
     private fun info(o: JSONObject?): Info {
         fun f(vararg k: String) = k.firstNotNullOfOrNull { o?.s(it)?.trim()?.ifBlank { null } }
-        val bd = o?.optJSONArray("backdrop_path")?.optString(0)?.ifBlank { null } ?: f("backdrop_path")
+        // « [] » ou chemin incomplet : l'affiche déjà à l'écran serait effacée
+        val bd = (o?.optJSONArray("backdrop_path")?.optString(0) ?: f("backdrop_path"))?.takeIf { it.startsWith("http") }
         return Info(
             f("plot", "description"), f("cover", "movie_image", "cover_big"), bd, f("genre"),
             f("releaseDate", "releasedate", "release_date")?.take(4), f("cast", "actors"), f("director"),
@@ -592,7 +616,10 @@ object Repo {
                     Epg(b64(e.s("title")), (e.s("start_timestamp").toLongOrNull() ?: 0) * 1000, (e.s("stop_timestamp").toLongOrNull() ?: 0) * 1000)
                 }.filter { e -> e.end > System.currentTimeMillis() }.sortedBy { e -> e.start }
             }
-        } catch (e: Exception) { emptyList() }
+        } catch (e: Exception) {
+            if (e is kotlinx.coroutines.CancellationException) throw e  // écran quitté : ne pas retenir « pas de guide » 5 min
+            emptyList()
+        }
         synchronized(epgCache) { epgCache[it.id] = System.currentTimeMillis() to list }
         return list
     }
@@ -620,12 +647,14 @@ object Repo {
         val lc = LinkedHashMap<String, Category>(); val mc = LinkedHashMap<String, Category>(); val sc = LinkedHashMap<String, Category>()
         var name = ""; var logo: String? = null; var group = "Autres"
         lines.forEach { raw ->
-            val line = raw.trim()
+            val line = raw.removePrefix("\uFEFF").trim()
             if (line.startsWith("#EXTM3U")) isM3u = true
             if (line.startsWith("#EXTINF")) {
                 isM3u = true
-                val attrs = attrRe.findAll(line).associate { it.groupValues[1].lowercase() to it.groupValues[2] }
-                name = line.substringAfterLast(",").trim().ifBlank { attrs["tvg-name"] ?: "Sans nom" }
+                val found = attrRe.findAll(line).toList()
+                val attrs = found.associate { it.groupValues[1].lowercase() to it.groupValues[2] }
+                // Le titre commence à la première virgule après les attributs : il peut lui-même en contenir (« Paris, Texas »)
+                name = line.substring(found.lastOrNull()?.let { it.range.last + 1 } ?: 0).substringAfter(",", "").trim().ifBlank { attrs["tvg-name"] ?: "Sans nom" }
                 logo = attrs["tvg-logo"]?.ifBlank { null }
                 group = attrs["group-title"]?.ifBlank { null } ?: "Autres"
             } else if (line.isNotEmpty() && !line.startsWith("#")) {
@@ -655,17 +684,19 @@ object Repo {
         else -> list.sortedByDescending { it.added }
     }
 
-    fun norm(s: String): String =Normalizer.normalize(s.lowercase(), Normalizer.Form.NFD).replace(Regex("\\p{Mn}+"), "")
+    private val accents = Regex("\\p{Mn}+")
+    fun norm(s: String): String = Normalizer.normalize(s.lowercase(), Normalizer.Form.NFD).replace(accents, "")
 
-    fun search(q: String, types: Set<Int>, limit: Int = 300): List<Item> {
+    fun search(q: String, types: Set<Int>): List<Item> = search(data.searchIndex, q, types)
+
+    /** Au plus [perType] résultats par type : les chaînes ne prennent pas toute la place des films et séries. */
+    fun search(index: List<Pair<String, Item>>, q: String, types: Set<Int>, perType: Int = 100): List<Item> {
         val k = norm(q.trim()); if (k.length < 2) return emptyList()
-        val out = ArrayList<Item>()
-        for ((n, it) in data.searchIndex) {
-            val t = if (it.type == Type.EPISODE) Type.SERIES else it.type
-            if (t in types && n.contains(k)) { out += it; if (out.size >= limit) break }
-        }
+        fun kind(x: Item) = if (x.type == Type.EPISODE) Type.SERIES else x.type
         // Les titres qui commencent par la recherche d'abord
-        return out.sortedBy { if (norm(it.name).startsWith(k)) 0 else 1 }
+        val first = { p: Pair<String, Item> -> if (p.first.startsWith(k)) 0 else 1 }
+        return index.filter { (n, x) -> kind(x) in types && n.contains(k) }.sortedBy(first)
+            .groupBy { kind(it.second) }.values.flatMap { it.take(perType) }.sortedBy(first).map { it.second }
     }
 
     fun byKey(key: String): Item? = data.byKeyIndex[key]

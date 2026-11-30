@@ -112,11 +112,11 @@ class LoginActivity : BaseActivity() {
         if (job?.isActive == true) return
         if (useM3u) {
             val linkTxt = m3u.text.toString().trim()
-            if (!linkTxt.startsWith("http")) { status.text = "Colle un lien M3U qui commence par http"; return }
+            if (!linkTxt.startsWith("http", ignoreCase = true)) { status.text = "Colle un lien M3U qui commence par http"; return }
             val x = Repo.xtreamFromM3u(linkTxt)
             if (x != null) {
                 // Lien get.php = compte Xtream : plus rapide, avec guide TV et séries complètes
-                Prefs.mode = "xtream"; Prefs.newServer(x.first); Prefs.user = x.second; Prefs.pass = x.third
+                Prefs.mode = "xtream"; Prefs.newServer(x.first, x.second); Prefs.user = x.second; Prefs.pass = x.third
             } else {
                 Prefs.mode = "m3u"
             }
@@ -124,7 +124,7 @@ class LoginActivity : BaseActivity() {
         } else {
             val s = server.text.toString(); val u = user.text.toString().trim(); val p = pass.text.toString().trim()
             if (s.isBlank() || u.isBlank() || p.isBlank()) { status.text = "Remplis l'adresse du serveur, l'utilisateur et le mot de passe"; return }
-            Prefs.newServer(Repo.cleanServer(s)); Prefs.user = u; Prefs.pass = p; Prefs.mode = "xtream"
+            Prefs.newServer(Repo.cleanServer(s), u); Prefs.user = u; Prefs.pass = p; Prefs.mode = "xtream"
         }
         connect(preferCache = false)
     }

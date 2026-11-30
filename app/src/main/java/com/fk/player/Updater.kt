@@ -31,6 +31,7 @@ object Updater {
         lastCheck = System.currentTimeMillis()
         a.lifecycleScope.launch {
             val o = try { JSONObject(Repo.get(INFO + "?t=" + System.currentTimeMillis() / 600_000)) } catch (e: Exception) {
+                if (e is kotlinx.coroutines.CancellationException) throw e
                 if (manual) a.toast("Impossible de vérifier la mise à jour"); return@launch
             }
             val cur = PackageInfoCompat.getLongVersionCode(a.packageManager.getPackageInfo(a.packageName, 0))
@@ -43,6 +44,7 @@ object Updater {
                 .setMessage(o.optString("notes").ifBlank { "Améliorations et corrections." })
                 .setPositiveButton("Mettre à jour") { _, _ -> install(a, o.optString("url")) }
                 .setNegativeButton("Plus tard") { _, _ -> declined = o.optLong("code") }
+                .setOnCancelListener { declined = o.optLong("code") }  // touche Retour = « Plus tard »
                 .showTv()
         }
     }

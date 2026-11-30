@@ -43,6 +43,41 @@ class RepoTest {
         assertEquals(a.l[0].id, b.l.first { it.name == "TF1 HD" }.id)
     }
 
+    @Test fun m3uTitres() {
+        val a = Repo.m3u(sequenceOf("\uFEFF#EXTM3U",
+            "#EXTINF:-1 tvg-name=\"x, y\" group-title=\"Films, VF\",Paris, Texas", "http://srv/movie/u/p/1.mkv",
+            "#EXTINF:-1,Sans attribut, deux", "http://srv/live/u/p/2.ts"))
+        assertEquals(listOf("Paris, Texas"), a.m.map { it.name })
+        assertEquals("Films, VF", a.m[0].catId)
+        assertEquals(listOf("Sans attribut, deux"), a.l.map { it.name })  // et pas de chaîne fantôme à cause du BOM
+    }
+
+    @Test fun recherche() {
+        fun x(t: Int, i: Int, n: String) = Repo.norm(n) to Item(t, "$i", n, null, "c")
+        val index = (1..500).map { x(Type.LIVE, it, "TV Été $it") } + x(Type.MOVIE, 1, "Un été") + x(Type.SERIES, 1, "Été 42")
+        val all = setOf(Type.LIVE, Type.MOVIE, Type.SERIES)
+        val r = Repo.search(index, "ete", all)
+        assertEquals("Été 42", r.first().name)                    // commence par la recherche
+        assertEquals(100, r.count { it.type == Type.LIVE })
+        assertEquals(1, r.count { it.type == Type.MOVIE })        // plus caché derrière 300 chaînes
+        assertEquals(0, Repo.search(index, "ete", setOf(Type.LIVE)).count { it.type != Type.LIVE })
+    }
+
+    @Test fun reponsesDuServeur() {
+        assertEquals(true, Repo.plausible("live", '['))
+        assertEquals(false, Repo.plausible("live", '<'))
+        assertEquals(false, Repo.plausible("series", '{'))        // « identifiants refusés » à la place de la liste
+        assertEquals(true, Repo.plausible("serie_12", '{'))
+        assertEquals(true, Repo.plausible("m3u", '#'))
+        assertEquals(false, Repo.plausible("m3u", '<'))
+        assertEquals(false, Repo.plausible("vod", null))
+    }
+
+    @Test fun adressesParticulieres() {
+        assertEquals("http://my_server.com:8080", Repo.origin("my_server.com:8080/x"))
+        assertEquals("http://a.com", Repo.origin("HTTP://a.com/"))
+    }
+
     @Test fun tri() {
         fun f(n: String, added: Long, r: String?) = Item(Type.MOVIE, n, n, null, "c", rating = r, added = added)
         val l = listOf(f("zorro", 2, "6,5"), f("Été", 3, null), f("avatar", 1, "8"))

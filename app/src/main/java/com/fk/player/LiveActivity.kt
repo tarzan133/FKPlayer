@@ -82,7 +82,7 @@ class LiveActivity : BaseActivity() {
             pendingPreview?.let { ui.removeCallbacks(it) }
             pendingPreview = Runnable { preview(c) }.also { ui.postDelayed(it, 650) }
         }
-        chAd.onClick = { c, i -> if (current?.id == c.id) fullscreen(i) else { preview(c); fullscreen(i) } }
+        chAd.onClick = { _, i -> fullscreen(i) }
         chAd.onLong = { c, _ -> toggleFav(c) { chAd.notifyDataSetChanged(); catAd.notifyItemChanged(0) } }
         chList.adapter = chAd
         Fx3d.list(chList, horizontal = false)
@@ -95,6 +95,7 @@ class LiveActivity : BaseActivity() {
         val lastCat = cats.indexOfFirst { it.id == Prefs.lastLiveCat }
         selCat = if (lastCat >= 0) lastCat else if (Prefs.favs().any { it.startsWith("${Type.LIVE}:") }) 0 else 1
         catAd.items = cats
+        catList.scrollToPosition(selCat)
         loadChannels()
         // Catégorie mémorisée mais vide (ex. favoris retirés) : on ouvre « Toutes les chaînes »
         if (chans.isEmpty() && selCat != 1) { selCat = 1; loadChannels() }
@@ -104,7 +105,7 @@ class LiveActivity : BaseActivity() {
         ui.postDelayed({
             if (touched) { ready = true; return@postDelayed }  // l'utilisateur bouge déjà : on ne le ramène pas en arrière
             val target = chList.findViewHolderForAdapterPosition(lastIdx.coerceAtLeast(0))?.itemView
-            if (target != null) target.requestFocus() else catList.getChildAt(selCat)?.requestFocus()
+            if (target != null) target.requestFocus() else catList.findViewHolderForAdapterPosition(selCat)?.itemView?.requestFocus()
             ui.postDelayed({ ready = true }, 400)
         }, 350)
         popIn(catList, chList, findViewById(R.id.preview))
@@ -116,7 +117,7 @@ class LiveActivity : BaseActivity() {
         v.findViewById<TextView>(R.id.name).text = c.name
         v.findViewById<TextView>(R.id.ini).text = initials(c.name)
         val logo = v.findViewById<ImageView>(R.id.logo)
-        if (c.icon != null) logo.load(c.icon) { crossfade(true); listener(onError = { _, _ -> logo.setImageDrawable(null) }) } else logo.setImageDrawable(null)
+        if (c.icon != null) logo.load(c.icon) { crossfade(true); listener(onError = { _, _ -> logo.setImageDrawable(null) }) } else logo.clear()
         v.findViewById<View>(R.id.fav).visibility = if (Prefs.isFav(c.key)) View.VISIBLE else View.GONE
         // Programme en cours : seulement s'il est déjà connu (pas de requête par ligne → défilement fluide)
         v.findViewById<TextView>(R.id.now).text = Repo.cachedEpg(c)?.firstOrNull()?.title ?: ""
@@ -211,14 +212,17 @@ class LiveActivity : BaseActivity() {
     private fun replay(c: Item) {
         toast("Chargement du replay…")
         lifecycleScope.launch {
-            val list = try { Repo.replays(c) } catch (e: Exception) { emptyList() }
+            val list = try { Repo.replays(c) } catch (e: Exception) {
+                if (e is kotlinx.coroutines.CancellationException) throw e  // écran quitté : pas de message
+                toast("Replay impossible à charger, réessaie"); return@launch
+            }
             if (list.isEmpty()) { toast("Aucune émission en replay pour cette chaîne"); return@launch }
             val day = java.text.SimpleDateFormat("EEE dd/MM", java.util.Locale.FRANCE)
             androidx.appcompat.app.AlertDialog.Builder(this@LiveActivity)
                 .setTitle("Replay · ${c.name}")
                 .setItems(list.map { "${day.format(java.util.Date(it.start))}  ${hhmm(it.start)}   ${it.title}" }.toTypedArray()) { _, w ->
                     val r = list[w]
-                    player?.stop(); current = null
+                    stopPreview()
                     play(listOf(Item(Type.MOVIE, "rp_${c.id}_${r.start}", r.title, c.icon, "", url = r.url, sub = "Replay · ${c.name} · ${day.format(java.util.Date(r.start))} ${hhmm(r.start)}")), 0)
                 }.show()
         }
@@ -226,23 +230,31 @@ class LiveActivity : BaseActivity() {
 
     private fun fullscreen(i: Int) {
         if (i < 0) return
-        player?.stop()
-        current = null
+        stopPreview()
+        Prefs.lastLiveCat = cats.getOrNull(selCat)?.id ?: ""
         play(chans, i)
     }
+
+    /** Coupe l'aperçu et ceux qui sont programmés : sinon un 2e flux se lance derrière le plein écran (son doublé, connexion en trop). */
+    private fun stopPreview() {
+        pendingPreview?.let { ui.removeCallbacks(it) }; ui.removeCallbacks(resumePreview)
+        player?.stop(); current = null
+    }
+
+    private val resumePreview = Runnable { if (player == null) chans.firstOrNull { it.id == Prefs.lastLiveId }?.let { preview(it) } }
 
     override fun onResume() {
         super.onResume()
         // Au retour du plein écran : on relance l'aperçu de la dernière chaîne vue
         if (Repo.loaded && ::chAd.isInitialized) {
-            val last = chans.firstOrNull { it.id == Prefs.lastLiveId }
-            if (last != null && player == null) ui.postDelayed({ if (player == null) preview(last) }, 1500)
+            ui.removeCallbacks(resumePreview); ui.postDelayed(resumePreview, 1500)
             chAd.notifyItemRangeChanged(0, chAd.itemCount)
         }
     }
 
     override fun onStop() {
         super.onStop()
-        player?.release(); player = null; pv.player = null; current = null
+        stopPreview()
+        player?.release(); player = null; pv.player = null
     }
 }

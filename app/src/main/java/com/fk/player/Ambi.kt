@@ -11,6 +11,7 @@ import android.graphics.drawable.GradientDrawable
 import android.os.Build
 import android.view.View
 import android.widget.ImageView
+import coil.result
 
 /**
  * Thème « Ambilight » : le fond de l'écran prend doucement la couleur de l'affiche sélectionnée,
@@ -37,7 +38,7 @@ object Ambi {
         // Les halos violet et cyan du thème Mosaïque brouilleraient la couleur
         listOf(R.id.aur1, R.id.aur2).forEach { a.findViewById<View>(it)?.visibility = View.GONE }
         a.window.decorView.viewTreeObserver.addOnGlobalFocusChangeListener { _, now ->
-            now?.findViewById<ImageView>(R.id.img)?.let { tint(root, it.drawable) }
+            now?.findViewById<ImageView>(R.id.img)?.let { tint(root, it.result?.drawable ?: it.drawable) }  // après un fondu, le drawable de la vue n'est plus l'image elle-même
         }
     }
 
@@ -60,7 +61,7 @@ object Ambi {
     private fun colorOf(d: Drawable?): Int? {
         val src = (d as? BitmapDrawable)?.bitmap ?: return null
         // Les images en mémoire graphique ne se lisent pas pixel par pixel : copie légère
-        val b = if (Build.VERSION.SDK_INT >= 26 && src.config == Bitmap.Config.HARDWARE) src.copy(Bitmap.Config.ARGB_8888, false) else src
+        val b = if (Build.VERSION.SDK_INT >= 26 && src.config == Bitmap.Config.HARDWARE) (src.copy(Bitmap.Config.ARGB_8888, false) ?: return null) else src
         val s = Bitmap.createScaledBitmap(b, 8, 8, true)
         var r = 0; var g = 0; var bl = 0
         for (y in 0 until 8) for (x in 0 until 8) { val p = s.getPixel(x, y); r += Color.red(p); g += Color.green(p); bl += Color.blue(p) }

@@ -18,6 +18,7 @@ import androidx.appcompat.app.AppCompatActivity
 import androidx.appcompat.widget.AppCompatImageView
 import androidx.lifecycle.lifecycleScope
 import androidx.recyclerview.widget.RecyclerView
+import coil.dispose
 import coil.load
 import kotlinx.coroutines.launch
 import java.text.SimpleDateFormat
@@ -78,6 +79,9 @@ fun equalizer(vararg bars: View) {
 fun View.focusScale(scale: Float) {
     setOnFocusChangeListener { v, f -> v.animate().scaleX(if (f) scale else 1f).scaleY(if (f) scale else 1f).setDuration(160).start() }
 }
+
+/** Case réutilisée pour un titre sans image : on annule aussi le chargement en cours, sinon l'image d'un autre titre s'y pose. */
+fun android.widget.ImageView.clear() { dispose(); setImageDrawable(null) }
 
 /** Réglages de fluidité pour les longues listes. */
 fun RecyclerView.fast(): RecyclerView {
@@ -253,7 +257,7 @@ open class BaseActivity : AppCompatActivity() {
             v.findViewById<TextView>(R.id.name).text = x.name
             v.findViewById<TextView>(R.id.ini).text = x.name.take(40)
             val img = v.findViewById<RatioImageView>(R.id.img)
-            if (x.icon != null) img.load(x.icon) { crossfade(true) } else img.setImageDrawable(null)
+            if (x.icon != null) img.load(x.icon) { crossfade(true) } else img.clear()
             v.findViewById<TextView>(R.id.badge).let { b -> if (x.rating != null) { b.text = "★ ${x.rating}"; b.visibility = View.VISIBLE } else b.visibility = View.GONE }
         }
         ad.focusTarget = R.id.card

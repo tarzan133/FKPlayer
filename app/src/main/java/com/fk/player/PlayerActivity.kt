@@ -123,12 +123,18 @@ class PlayerActivity : BaseActivity() {
         if (player?.playbackState == Player.STATE_BUFFERING && Prefs.reconnect) { status("Flux bloqué, relance…", 2000); restart() }
     }
 
+    /** Relance programmée après une coupure ; annulée si l'on change de chaîne ou d'épisode entre-temps. */
+    private val reconnect = Runnable { restart() }
+
+    private var epgJob: kotlinx.coroutines.Job? = null
+
+    /** Relance le flux au même endroit ; une lecture en pause reste en pause. */
     private fun restart() {
         val p = player ?: return
         val pos = p.currentPosition
         p.setMediaItem(FkPlayer.mediaItem(Repo.streamUrl(cur), isLive))
         if (!isLive && pos > 0) p.seekTo(pos)
-        p.prepare(); p.playWhenReady = true
+        p.prepare()
     }
 
     override fun onCreate(b: Bundle?) {
@@ -161,6 +167,8 @@ class PlayerActivity : BaseActivity() {
     override fun onStart() {
         super.onStart()
         if (items.isEmpty()) return
+        // Minuterie échue pendant que le lecteur était fermé : elle ne doit pas couper la prochaine lecture
+        if (sleepAt in 1..System.currentTimeMillis()) sleepAt = 0
         val p = FkPlayer.build(this, isLive)
         p.addListener(listener)
         pv.player = p
@@ -175,15 +183,23 @@ class PlayerActivity : BaseActivity() {
     override fun onStop() {
         super.onStop()
         savePosition()
-        ui.removeCallbacks(ticker); ui.removeCallbacks(watchdog); ui.removeCallbacks(scanTick); scan = 0
-        ui.removeCallbacks(scrubApply); scrubbing = false; ui.removeCallbacks(panelHide)
+        ui.removeCallbacks(ticker); ui.removeCallbacks(panelHide); ui.removeCallbacks(zapGo); zapBuffer = ""; zap.visibility = View.GONE
+        cancelPending()
         player?.release(); player = null; pv.player = null
+    }
+
+    /** Annule tout ce qui visait la lecture en cours : relance, avance rapide, curseur. */
+    private fun cancelPending() {
+        ui.removeCallbacks(watchdog); ui.removeCallbacks(reconnect); ui.removeCallbacks(scanTick); ui.removeCallbacks(scrubApply)
+        scan = 0; scrubbing = false
+        player?.setSeekParameters(androidx.media3.exoplayer.SeekParameters.DEFAULT)
     }
 
     /* ---------- Chargement ---------- */
 
     private fun load(resume: Boolean) {
         val p = player ?: return
+        cancelPending()
         retries = 0; played = false
         val it = cur
         p.setMediaItem(FkPlayer.mediaItem(Repo.streamUrl(it), isLive))
@@ -211,7 +227,7 @@ class PlayerActivity : BaseActivity() {
         findViewById<View>(R.id.logoBox).visibility = if (isLive) View.VISIBLE else View.GONE
         findViewById<TextView>(R.id.logoIni).text = initials(it.name)
         val logo = findViewById<ImageView>(R.id.logo)
-        if (isLive && it.icon != null) logo.load(it.icon) else logo.setImageDrawable(null)
+        if (isLive && it.icon != null) logo.load(it.icon) else logo.clear()
         findViewById<TextView>(R.id.hint).text = if (isLive)
             "OK : bouquets et chaînes  ·  ▲▼ zapper  ·  chiffres : n° de chaîne  ·  Menu : options"
         else "◀▶ avancer sur la barre (maintenir = plus vite), OK pour lire  ·  ▼ boutons  ·  ◀◀ ▶▶ avance rapide  ·  Menu : options"
@@ -221,6 +237,7 @@ class PlayerActivity : BaseActivity() {
         findViewById<TextView>(R.id.next).text = ""
         findViewById<TextView>(R.id.tStart).text = ""; findViewById<TextView>(R.id.tEnd).text = ""
         findViewById<ProgressBar>(R.id.prog).progress = 0
+        epgJob?.cancel()
         if (isLive) {
             lifecycleScope.launch {
                 val epg = Repo.shortEpg(it)
@@ -243,9 +260,12 @@ class PlayerActivity : BaseActivity() {
         val bar = findViewById<ProgressBar>(R.id.prog)
         if (isLive) {
             val s = findViewById<TextView>(R.id.tStart).text.toString()
-            if (s.isEmpty()) return
-            lifecycleScope.launch {
-                val e = Repo.shortEpg(cur).firstOrNull() ?: return@launch
+            // Appelé chaque seconde : une seule demande de guide à la fois, même si le serveur est lent
+            if (s.isEmpty() || epgJob?.isActive == true) return
+            val ch = cur
+            epgJob = lifecycleScope.launch {
+                val e = Repo.shortEpg(ch).firstOrNull() ?: return@launch
+                if (cur.id != ch.id) return@launch
                 // Émission terminée : on affiche la suivante (titre + heures), pas seulement la barre
                 if (bar.tag != e.start) { bar.tag = e.start; findViewById<TextView>(R.id.title).text = e.title; findViewById<TextView>(R.id.tStart).text = hhmm(e.start); findViewById<TextView>(R.id.tEnd).text = hhmm(e.end) }
                 val span = (e.end - e.start).coerceAtLeast(1)
@@ -283,7 +303,7 @@ class PlayerActivity : BaseActivity() {
             if (state == Player.STATE_READY) { retries = 0; played = true; if (scan == 0 && !scrubbing && player?.playWhenReady == true) status.visibility = View.GONE; techInfo() }
             // Un flux direct ne « finit » jamais : si le serveur coupe, on relance
             if (state == Player.STATE_ENDED && isLive) {
-                if (retries < 12) { retries++; status("Reconnexion… ($retries)", 2000); ui.postDelayed({ restart() }, 800L * retries) }
+                if (Prefs.reconnect && retries < 12) { retries++; status("Reconnexion… ($retries)", 2000); ui.removeCallbacks(reconnect); ui.postDelayed(reconnect, 800L * retries) }
                 else status("Le serveur a coupé la chaîne", 0)
             }
             if (state == Player.STATE_ENDED && !isLive) {
@@ -300,19 +320,19 @@ class PlayerActivity : BaseActivity() {
             }
             if (Prefs.reconnect && retries < 12) {
                 retries++
-                val pos = p.currentPosition
                 status("Reconnexion… ($retries)", 0)
-                ui.postDelayed({
-                    val pl = player ?: return@postDelayed
-                    pl.setMediaItem(FkPlayer.mediaItem(Repo.streamUrl(cur), isLive))
-                    if (!isLive && pos > 0) pl.seekTo(pos)
-                    pl.prepare(); pl.playWhenReady = true
-                }, (1000L * retries).coerceAtMost(5000L))
+                ui.removeCallbacks(reconnect); ui.postDelayed(reconnect, (1000L * retries).coerceAtMost(5000L))
             } else {
                 spinner.visibility = View.GONE
                 status(errorText(error), 0)
                 showOverlay(true)
             }
+        }
+
+        // Le bandeau s'affiche pendant le chargement : son masquage automatique ne part qu'une fois l'image lancée
+        override fun onIsPlayingChanged(isPlaying: Boolean) {
+            updatePlayBtn()
+            if (isPlaying && top.visibility == View.VISIBLE && !panelOn) showOverlay(true)
         }
 
         override fun onTracksChanged(tracks: Tracks) { techInfo() }
@@ -358,10 +378,10 @@ class PlayerActivity : BaseActivity() {
     private fun showOverlay(show: Boolean) {
         ui.removeCallbacks(hide)
         if (show) {
-            if (top.visibility != View.VISIBLE) {
-                top.visibility = View.VISIBLE; bottom.visibility = View.VISIBLE
-                top.alpha = 0f; bottom.alpha = 0f
-                top.animate().alpha(1f).setDuration(200).start(); bottom.animate().alpha(1f).setDuration(200).start()
+            listOf(top, bottom).forEach { v ->
+                v.animate().cancel()  // disparition en cours : sans ça, elle irait au bout et cacherait le bandeau
+                if (v.visibility != View.VISIBLE) { v.visibility = View.VISIBLE; v.alpha = 0f }
+                if (v.alpha < 1f) v.animate().alpha(1f).setDuration(200).start()
             }
             if (player?.isPlaying != false) ui.postDelayed(hide, if (controlsOn) 8000 else 5000)
         } else {
@@ -446,7 +466,7 @@ class PlayerActivity : BaseActivity() {
             v.findViewById<TextView>(R.id.name).text = c.name
             v.findViewById<TextView>(R.id.ini).text = initials(c.name)
             val logo = v.findViewById<ImageView>(R.id.logo)
-            if (c.icon != null) logo.load(c.icon) { listener(onError = { _, _ -> logo.setImageDrawable(null) }) } else logo.setImageDrawable(null)
+            if (c.icon != null) logo.load(c.icon) { listener(onError = { _, _ -> logo.setImageDrawable(null) }) } else logo.clear()
             v.findViewById<View>(R.id.fav).visibility = if (Prefs.isFav(c.key)) View.VISIBLE else View.GONE
             v.findViewById<TextView>(R.id.now).text = Repo.cachedEpg(c)?.firstOrNull()?.title ?: ""
         }
@@ -536,6 +556,7 @@ class PlayerActivity : BaseActivity() {
     private fun scanBy(dir: Int) {
         val p = player ?: return
         if (isLive) { showOverlay(true); return }
+        endScrub(cancel = false)  // sinon le curseur relancerait la lecture 2 s plus tard, en pleine avance rapide
         if (scan == 0) scanPos = p.currentPosition
         scan = when {
             scan == 0 || (scan > 0) != (dir > 0) -> 2 * dir
@@ -570,7 +591,7 @@ class PlayerActivity : BaseActivity() {
         stopScan(); endScrub(cancel = false)
         val d = p.duration
         var t = p.currentPosition + ms
-        if (d > 0 && d != C.TIME_UNSET) t = t.coerceIn(0, d - 1000)
+        if (d > 0 && d != C.TIME_UNSET) t = t.coerceIn(0, (d - 1000).coerceAtLeast(0))
         p.seekTo(t.coerceAtLeast(0))
         status((if (ms > 0) "+" else "") + (if (kotlin.math.abs(ms) >= 60_000) "${ms / 60_000} min" else "${ms / 1000} s"), 700)
         showOverlay(true); updateProgress()

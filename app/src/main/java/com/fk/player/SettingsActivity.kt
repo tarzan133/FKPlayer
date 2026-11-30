@@ -98,8 +98,10 @@ class SettingsActivity : BaseActivity() {
         lifecycleScope.launch {
             try {
                 Repo.load(preferCache = false) { }
-                toast("Listes à jour : ${Repo.live.size} chaînes, ${Repo.vod.size} films, ${Repo.series.size} séries")
+                if (Repo.fromCache) toast("Le serveur n'a pas tout renvoyé : anciennes listes gardées, réessaie plus tard")
+                else toast("Listes à jour :${Repo.live.size} chaînes, ${Repo.vod.size} films, ${Repo.series.size} séries")
             } catch (e: Exception) {
+                if (e is kotlinx.coroutines.CancellationException) throw e  // écran quitté : ce n'est pas un échec
                 toast("Échec : ${e.message}")
             }
         }

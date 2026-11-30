@@ -141,6 +141,9 @@
                 android:layout_marginTop="8dp"
                 android:layout_weight="1"
                 android:clipToPadding="false"
+                android:paddingLeft="8dp"
+                android:paddingTop="4dp"
+                android:paddingRight="8dp"
                 android:paddingBottom="8dp"
                 android:scrollbars="none" />
 
