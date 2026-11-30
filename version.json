@@ -1,6 +1,6 @@
 {
-  "code": 22,
-  "name": "2.9.2",
+  "code": 23,
+  "name": "2.9.3",
   "url": "https://github.com/tarzan133/FKPlayer/raw/main/FKPlayer.apk",
-  "notes": "Nouvelle adresse des mises à jour. Corrections : plantage sur l'écran de connexion, bandeau et reprise du lecteur, son doublé dans le Direct, listes effacées par une erreur du serveur, titres M3U avec virgule, recherche, Accueil Motion 3D."
+  "notes": "Image : les flux HLS démarrent sur la meilleure qualité. Film ou épisode illisible : message clair au lieu d'une longue attente."
 }

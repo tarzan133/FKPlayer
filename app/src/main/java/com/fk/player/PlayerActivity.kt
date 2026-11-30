@@ -318,7 +318,9 @@ class PlayerActivity : BaseActivity() {
             if (error.errorCode == PlaybackException.ERROR_CODE_BEHIND_LIVE_WINDOW) {
                 p.seekToDefaultPosition(); p.prepare(); return
             }
-            if (Prefs.reconnect && retries < 12) {
+            // Film ou épisode au contenu non reconnu : insister ne sert à rien (en direct, l'erreur peut être passagère)
+            val max = if (!isLive && error.errorCode == PlaybackException.ERROR_CODE_PARSING_CONTAINER_UNSUPPORTED) 2 else 12
+            if (Prefs.reconnect && retries < max) {
                 retries++
                 status("Reconnexion… ($retries)", 0)
                 ui.removeCallbacks(reconnect); ui.postDelayed(reconnect, (1000L * retries).coerceAtMost(5000L))
@@ -350,6 +352,7 @@ class PlayerActivity : BaseActivity() {
         PlaybackException.ERROR_CODE_IO_NETWORK_CONNECTION_TIMEOUT -> "Pas de connexion au serveur"
         PlaybackException.ERROR_CODE_PARSING_CONTAINER_MALFORMED,
         PlaybackException.ERROR_CODE_PARSING_MANIFEST_MALFORMED -> "Flux illisible : essaie le format HLS dans Paramètres"
+        PlaybackException.ERROR_CODE_PARSING_CONTAINER_UNSUPPORTED -> "Vidéo illisible ou indisponible chez le fournisseur"
         PlaybackException.ERROR_CODE_DECODER_INIT_FAILED,
         PlaybackException.ERROR_CODE_DECODING_FORMAT_UNSUPPORTED -> "Format vidéo non pris en charge par ta box"
         else -> "Lecture impossible (${e.errorCodeName})"

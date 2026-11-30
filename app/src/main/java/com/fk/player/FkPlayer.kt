@@ -90,8 +90,8 @@ object FkPlayer {
 
         val player = ExoPlayer.Builder(ctx, renderers)
             .setLoadControl(load)
-            // Depart en bonne qualite sur les flux HLS multi-debits (au lieu de la plus basse)
-            .setBandwidthMeter(DefaultBandwidthMeter.Builder(ctx).setInitialBitrateEstimate(10_000_000).build())
+            // Depart en meilleure qualite (4K comprise) sur les flux HLS multi-debits ; baisse seulement si la connexion ne suit pas
+            .setBandwidthMeter(DefaultBandwidthMeter.Builder(ctx).setInitialBitrateEstimate(100_000_000).build())
             .setMediaSourceFactory(sources)
             .setAudioAttributes(
                 AudioAttributes.Builder().setUsage(C.USAGE_MEDIA).setContentType(C.AUDIO_CONTENT_TYPE_MOVIE).build(),
