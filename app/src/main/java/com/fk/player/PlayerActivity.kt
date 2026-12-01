@@ -52,6 +52,7 @@ class PlayerActivity : BaseActivity() {
     private val isLive: Boolean get() = cur.type == Type.LIVE
 
     private var retries = 0
+    private var failPos = -1L  // film : endroit de la dernière erreur
     private var played = false  // le chien de garde n'agit qu'apres une premiere lecture
     private var zapBuffer = ""
     private var centerDownAt = 0L
@@ -200,7 +201,7 @@ class PlayerActivity : BaseActivity() {
     private fun load(resume: Boolean) {
         val p = player ?: return
         cancelPending()
-        retries = 0; played = false
+        retries = 0; failPos = -1L; played = false
         val it = cur
         p.setMediaItem(FkPlayer.mediaItem(Repo.streamUrl(it), isLive))
         if (!isLive && resume) {
@@ -248,11 +249,16 @@ class PlayerActivity : BaseActivity() {
                     findViewById<TextView>(R.id.tEnd).text = hhmm(e.end)
                     updateProgress()
                 }
-                findViewById<TextView>(R.id.next).text = epg.getOrNull(1)?.let { n -> "Ensuite  ${hhmm(n.start)}   ${n.title}" } ?: ""
+                showNext(epg)
             }
         } else if (index + 1 < items.size) {
             findViewById<TextView>(R.id.next).text = "Ensuite : ${items[index + 1].name}"
         }
+    }
+
+    private fun showNext(epg: List<Epg>) {
+        val t = epg.getOrNull(1)?.let { n -> "Ensuite  ${hhmm(n.start)}   ${n.title}" } ?: ""
+        findViewById<TextView>(R.id.next).let { if (it.text.toString() != t) it.text = t }
     }
 
     private fun updateProgress() {
@@ -264,8 +270,10 @@ class PlayerActivity : BaseActivity() {
             if (s.isEmpty() || epgJob?.isActive == true) return
             val ch = cur
             epgJob = lifecycleScope.launch {
-                val e = Repo.shortEpg(ch).firstOrNull() ?: return@launch
+                val epg = Repo.shortEpg(ch)
+                val e = epg.firstOrNull() ?: return@launch
                 if (cur.id != ch.id) return@launch
+                showNext(epg)
                 // Émission terminée : on affiche la suivante (titre + heures), pas seulement la barre
                 if (bar.tag != e.start) { bar.tag = e.start; findViewById<TextView>(R.id.title).text = e.title; findViewById<TextView>(R.id.tStart).text = hhmm(e.start); findViewById<TextView>(R.id.tEnd).text = hhmm(e.end) }
                 val span = (e.end - e.start).coerceAtLeast(1)
@@ -300,7 +308,8 @@ class PlayerActivity : BaseActivity() {
             if (state == Player.STATE_READY && scrubbing && kotlin.math.abs((player?.currentPosition ?: 0) - scanPos) > 2000) player?.seekTo(scanPos)
             ui.removeCallbacks(watchdog)
             if (state == Player.STATE_BUFFERING && played) ui.postDelayed(watchdog, if (isLive) 15_000 else 30_000)
-            if (state == Player.STATE_READY) { retries = 0; played = true; if (scan == 0 && !scrubbing && player?.playWhenReady == true) status.visibility = View.GONE; techInfo() }
+            // Film : l'image revient juste avant un passage abîmé, ce n'est pas une réussite (voir onPlayerError)
+            if (state == Player.STATE_READY) { if (isLive) retries = 0; played = true; if (scan == 0 && !scrubbing && player?.playWhenReady == true) status.visibility = View.GONE; techInfo() }
             // Un flux direct ne « finit » jamais : si le serveur coupe, on relance
             if (state == Player.STATE_ENDED && isLive) {
                 if (Prefs.reconnect && retries < 12) { retries++; status("Reconnexion… ($retries)", 2000); ui.removeCallbacks(reconnect); ui.postDelayed(reconnect, 800L * retries) }
@@ -317,6 +326,12 @@ class PlayerActivity : BaseActivity() {
             val p = player ?: return
             if (error.errorCode == PlaybackException.ERROR_CODE_BEHIND_LIVE_WINDOW) {
                 p.seekToDefaultPosition(); p.prepare(); return
+            }
+            if (!isLive) {
+                // Erreur ailleurs que la précédente : la lecture avait bien repris
+                val pos = p.currentPosition
+                if (kotlin.math.abs(pos - failPos) > 5000) retries = 0
+                failPos = pos
             }
             // Film ou épisode au contenu non reconnu : insister ne sert à rien (en direct, l'erreur peut être passagère)
             val max = if (!isLive && error.errorCode == PlaybackException.ERROR_CODE_PARSING_CONTAINER_UNSUPPORTED) 2 else 12
@@ -351,7 +366,8 @@ class PlayerActivity : BaseActivity() {
         PlaybackException.ERROR_CODE_IO_NETWORK_CONNECTION_FAILED,
         PlaybackException.ERROR_CODE_IO_NETWORK_CONNECTION_TIMEOUT -> "Pas de connexion au serveur"
         PlaybackException.ERROR_CODE_PARSING_CONTAINER_MALFORMED,
-        PlaybackException.ERROR_CODE_PARSING_MANIFEST_MALFORMED -> "Flux illisible : essaie le format HLS dans Paramètres"
+        PlaybackException.ERROR_CODE_PARSING_MANIFEST_MALFORMED ->
+            if (isLive) "Flux illisible : essaie le format HLS dans Paramètres" else "Vidéo abîmée à cet endroit chez le fournisseur"
         PlaybackException.ERROR_CODE_PARSING_CONTAINER_UNSUPPORTED -> "Vidéo illisible ou indisponible chez le fournisseur"
         PlaybackException.ERROR_CODE_DECODER_INIT_FAILED,
         PlaybackException.ERROR_CODE_DECODING_FORMAT_UNSUPPORTED -> "Format vidéo non pris en charge par ta box"

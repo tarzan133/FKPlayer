@@ -1,6 +1,6 @@
 {
-  "code": 26,
-  "name": "2.12",
+  "code": 27,
+  "name": "2.13",
   "url": "https://github.com/tarzan133/FKPlayer/raw/main/FKPlayer.apk",
-  "notes": "Défilement rapide corrigé : la sélection ne saute plus vers les bouquets ou le menu."
+  "notes": "Ma liste et reprises séparées par abonnement, tri plus fluide des gros catalogues, déconnexion qui efface les codes, « Ensuite » à jour en direct, film abîmé : plus de relances sans fin."
 }

@@ -156,7 +156,7 @@ class LoginActivity : BaseActivity() {
                 // Lien get.php = compte Xtream : plus rapide, avec guide TV et séries complètes
                 Prefs.mode = "xtream"; Prefs.newServer(x.first, x.second); Prefs.user = x.second; Prefs.pass = x.third
             } else {
-                Prefs.mode = "m3u"
+                Prefs.mode = "m3u"; Prefs.useM3u(linkTxt)
             }
             Prefs.m3u = linkTxt
         } else {

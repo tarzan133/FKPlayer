@@ -19,7 +19,7 @@ class App : Application(), ImageLoaderFactory {
         Thread.setDefaultUncaughtExceptionHandler { t, e ->
             try { crashFile(this).writeText("${java.util.Date()}\n${android.util.Log.getStackTraceString(e)}") } catch (_: Throwable) { }
             // Filet de sécurité : un thème qui planterait ne doit jamais bloquer l'appli à chaque démarrage
-            try { Prefs.resetThemeNow() } catch (_: Throwable) { }
+            try { Prefs.onCrash(System.currentTimeMillis()) } catch (_: Throwable) { }
             prev?.uncaughtException(t, e)
         }
     }
@@ -95,8 +95,14 @@ object PlayQueue {
 
 object Prefs {
     private lateinit var sp: SharedPreferences
-    fun init(c: Context) {
-        sp = c.getSharedPreferences("fkplayer", Context.MODE_PRIVATE)
+    fun init(c: Context) = init(c.getSharedPreferences("fkplayer", Context.MODE_PRIVATE))
+    internal fun init(s: SharedPreferences) {
+        sp = s
+        if (sp.contains("scope")) return
+        // Première ouverture depuis la 2.13 : Ma liste et les reprises déjà là restent au compte en cours
+        if (mode != "m3u") { link("s:$server"); link("s:$origin"); link("u:$user") }
+        if (mode != "xtream") link(m3uId(m3u))
+        putS("scope", "")
     }
 
     private fun str(k: String, d: String = "") = sp.getString(k, d) ?: d
@@ -116,8 +122,31 @@ object Prefs {
     var backups: String get() = str("backups"); set(v) = putS("backups", v)
     /** Nouveau compte saisi : on oublie l'historique d'adresses de l'ancien (à appeler avant de changer « user »). */
     fun newServer(s: String, newUser: String) {
+        useAccount("s:$s", "u:$newUser")
         server = s; origin = ""; announced = ""
         if (newUser != user) backups = ""  // sinon les nouveaux codes partiraient chez l'ancien fournisseur
+    }
+
+    /* ---------- Données propres à un compte (Ma liste, reprises, dernière chaîne) ---------- */
+
+    // Les numéros de titres changent d'un fournisseur à l'autre : chaque compte a son préfixe (vide pour le premier)
+    private val ns get() = str("scope")
+
+    private fun aliasKey(id: String) = "a_" + id.lowercase().hashCode().toUInt().toString(16)
+    /** Rattache une adresse ou un utilisateur au compte en cours (rien s'il est déjà rattaché). */
+    fun link(id: String) {
+        val k = aliasKey(id)
+        if (id.substringAfter(':').isNotBlank() && !sp.contains(k)) putS(k, ns)
+    }
+    private fun m3uId(url: String) = "m:" + (Repo.origin(url) ?: url)
+    fun useM3u(url: String) = useAccount(m3uId(url))
+
+    /** Même adresse ou même utilisateur qu'un compte déjà vu : on retrouve ses données ; sinon on part d'une liste vide. */
+    private fun useAccount(vararg ids: String) {
+        val known = sp.all.filterKeys { it.startsWith("a_") }.values.toSet()
+        val scope = ids.firstNotNullOfOrNull { sp.getString(aliasKey(it), null) } ?: if (known.isEmpty()) "" else "@${known.size}/"
+        putS("scope", scope)
+        ids.forEach { link(it) }
     }
 
     // Lecteur
@@ -138,55 +167,76 @@ object Prefs {
 
     /** Séries de Ma liste : nouveaux épisodes depuis la dernière visite de la fiche (date « dernière modification » du fournisseur). */
     fun hasNew(serie: Item): Boolean {
-        val seen = sp.getLong("s_${serie.id}", 0L)
+        val seen = sp.getLong("${ns}s_${serie.id}", 0L)
         if (seen == 0L) { markSeen(serie); return false }  // première fois : rien n'est « nouveau »
         return serie.added > seen
     }
-    fun markSeen(serie: Item) { if (serie.added > 0) sp.edit().putLong("s_${serie.id}", serie.added).apply() }
+    fun markSeen(serie: Item) { if (serie.added > 0) sp.edit().putLong("${ns}s_${serie.id}", serie.added).apply() }
 
-    /** Retour au thème Mosaïque, écrit tout de suite (appelé quand l'appli plante). */
-    fun resetThemeNow() { if (theme != 0) sp.edit().putInt("theme", 0).commit() }
+    /** Deux plantages en moins de 10 min : le thème est peut-être en cause, retour à Mosaïque (écrit tout de suite). */
+    fun onCrash(now: Long) {
+        val again = now - sp.getLong("lastCrash", 0L) in 0..600_000L
+        val e = sp.edit().putLong("lastCrash", now)
+        if (again) e.putInt("theme", 0)
+        e.commit()
+    }
 
     // Dernière chaîne regardée
-    var lastLiveId: String get() = str("lastId"); set(v) = putS("lastId", v)
-    var lastLiveName: String get() = str("lastName"); set(v) = putS("lastName", v)
-    var lastLiveCat: String get() = str("lastCat"); set(v) = putS("lastCat", v)
+    var lastLiveId: String get() = str(ns + "lastId"); set(v) = putS(ns + "lastId", v)
+    var lastLiveName: String get() = str(ns + "lastName"); set(v) = putS(ns + "lastName", v)
+    var lastLiveCat: String get() = str(ns + "lastCat"); set(v) = putS(ns + "lastCat", v)
 
     // Favoris
-    fun favs(): Set<String> = sp.getStringSet("favs", emptySet()) ?: emptySet()
+    fun favs(): Set<String> = sp.getStringSet(ns + "favs", emptySet()) ?: emptySet()
     fun isFav(key: String) = key in favs()
     fun toggleFav(key: String): Boolean {
         val s = favs().toMutableSet()
         val added = if (key in s) { s.remove(key); false } else { s.add(key); true }
-        sp.edit().putStringSet("favs", s).apply()
+        sp.edit().putStringSet(ns + "favs", s).apply()
         return added
     }
 
     // Reprise de lecture (position + durée en ms)
-    fun pos(key: String): Long = sp.getLong("p_$key", 0L)
-    fun dur(key: String): Long = sp.getLong("d_$key", 0L)
+    fun pos(key: String): Long = sp.getLong("${ns}p_$key", 0L)
+    fun dur(key: String): Long = sp.getLong("${ns}d_$key", 0L)
     /** meta : nom, image, extension et série du titre, pour le retrouver dans « Continuer à regarder » (épisodes compris). */
     fun savePos(key: String, pos: Long, dur: Long, meta: String? = null) {
         if (key.contains(":rp_")) return  // replays : ne prennent pas la place des films en cours
         if (dur > 0 && (pos < 30_000 || pos > dur - 90_000)) clearPos(key)
         else {
-            val e = sp.edit().putLong("p_$key", pos).putLong("d_$key", dur).putLong("t_$key", System.currentTimeMillis())
-            if (meta != null) e.putString("m_$key", meta)
+            val n = ns
+            val e = sp.edit().putLong("${n}p_$key", pos).putLong("${n}d_$key", dur).putLong("${n}t_$key", System.currentTimeMillis())
+            if (meta != null) e.putString("${n}m_$key", meta)
             e.apply()
             resumeKeys().drop(100).forEach { clearPos(it) }
         }
     }
-    fun clearPos(key: String) = sp.edit().remove("p_$key").remove("d_$key").remove("t_$key").remove("m_$key").apply()
-    fun meta(key: String): String? = sp.getString("m_$key", null)
+    fun clearPos(key: String) { val n = ns; sp.edit().remove("${n}p_$key").remove("${n}d_$key").remove("${n}t_$key").remove("${n}m_$key").apply() }
+    fun meta(key: String): String? = sp.getString("${ns}m_$key", null)
 
     /* ---------- Sauvegarde (Ma liste, reprises, réglages ; jamais les codes de l'abonnement) ---------- */
 
-    private val accountKeys = setOf("mode", "server", "user", "pass", "m3u", "origin", "announced")
+    // Liste fermée : ni codes, ni adresses (une adresse de secours glissée dans un fichier recevrait les codes). Nouveau réglage : l'ajouter ici.
+    private val settingKeys = setOf("fmt", "buf", "ua", "resize", "alang", "subs", "reco", "next", "frfirst", "sort", "theme", "adelay")
+    private val accountData = Regex("favs|lastId|lastName|lastCat|[pdtms]_.+")
+
+    /** Nom dans le fichier de sauvegarde d'un réglage de la box, ou null s'il n'y va pas (autre compte, codes, adresses). */
+    internal fun backupName(k: String): String? {
+        if (k in settingKeys) return k
+        if (!k.startsWith(ns)) return null
+        return k.removePrefix(ns).takeIf { accountData.matches(it) }
+    }
+    /** L'inverse : où ranger sur la box un nom lu dans une sauvegarde, ou null s'il est refusé. */
+    internal fun restoreKey(name: String): String? = when {
+        name in settingKeys -> name
+        accountData.matches(name) -> ns + name
+        else -> null
+    }
 
     fun export(): String {
         val o = org.json.JSONObject()
-        sp.all.forEach { (k, v) ->
-            if (k in accountKeys) return@forEach
+        sp.all.forEach { (key, v) ->
+            val k = backupName(key) ?: return@forEach
             when (v) {
                 is String -> o.put("s:$k", v); is Int -> o.put("i:$k", v); is Long -> o.put("l:$k", v)
                 is Boolean -> o.put("b:$k", v); is Float -> o.put("f:$k", v.toDouble())
@@ -202,8 +252,8 @@ object Prefs {
         if (!o.has("fkplayer")) throw IllegalArgumentException("ce fichier n'est pas une sauvegarde FK PLAYER")
         val e = sp.edit(); var n = 0
         o.keys().forEach { tk ->
-            val t = tk.substringBefore(':', ""); val k = tk.substringAfter(':')
-            if (t.isEmpty() || k in accountKeys) return@forEach
+            val t = tk.substringBefore(':', ""); val k = restoreKey(tk.substringAfter(':'))
+            if (t.isEmpty() || k == null) return@forEach
             when (t) {
                 "s" -> e.putString(k, o.getString(tk)); "i" -> e.putInt(k, o.getInt(tk)); "l" -> e.putLong(k, o.getLong(tk))
                 "b" -> e.putBoolean(k, o.getBoolean(tk)); "f" -> e.putFloat(k, o.getDouble(tk).toFloat())
@@ -219,8 +269,15 @@ object Prefs {
         val d = dur(key); return if (d > 0) ((pos(key) * 1000) / d).toInt() else 0
     }
     /** Clés des contenus en cours, du plus récent au plus ancien. */
-    fun resumeKeys(): List<String> = sp.all.keys.filter { it.startsWith("t_") }
-        .sortedByDescending { sp.getLong(it, 0L) }.map { it.removePrefix("t_") }
+    fun resumeKeys(): List<String> {
+        val p = ns + "t_"
+        return sp.all.keys.filter { it.startsWith(p) }.sortedByDescending { sp.getLong(it, 0L) }.map { it.removePrefix(p) }
+    }
 
-    fun logout() = sp.edit().remove("mode").apply()
+    /** Efface les codes et les adresses ; Ma liste et les reprises restent, retrouvées à la reconnexion. */
+    fun logout() {
+        val e = sp.edit()
+        listOf("mode", "server", "user", "pass", "m3u", "origin", "announced", "backups").forEach { e.remove(it) }
+        e.commit()
+    }
 }

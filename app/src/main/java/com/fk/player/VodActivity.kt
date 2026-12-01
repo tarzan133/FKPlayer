@@ -6,9 +6,14 @@ import android.widget.ImageView
 import android.widget.ProgressBar
 import android.widget.TextView
 import androidx.appcompat.app.AlertDialog
+import androidx.lifecycle.lifecycleScope
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
 import coil.load
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 /** Films, Séries ou Ma liste : catégories à gauche, grille d'affiches à droite. */
 class VodActivity : BaseActivity() {
@@ -92,7 +97,13 @@ class VodActivity : BaseActivity() {
                 pending = Runnable { select(i) }.also { ui.postDelayed(it, 300) }
             }
         }
-        catAd.onClick = { _, i -> select(i); grid.post { grid.getChildAt(0)?.findViewById<View>(R.id.card)?.requestFocus() } }
+        catAd.onClick = { _, i ->
+            select(i)
+            fun focusFirst() { grid.post { grid.getChildAt(0)?.findViewById<View>(R.id.card)?.requestFocus() } }
+            // Tri en cours : on entre dans la grille quand elle est remplie, si l'utilisateur est resté sur les catégories
+            val job = sorting
+            if (job == null) focusFirst() else job.invokeOnCompletion { e -> if (e == null && catList.hasFocus()) focusFirst() }
+        }
         catList.adapter = catAd
 
         // Colonnes adaptées à la largeur de l'écran
@@ -150,14 +161,34 @@ class VodActivity : BaseActivity() {
 
     private fun sortedFor(c: Category): List<Item> {
         val raw = itemsFor(c)
-        if (c.id == K_RESUME) return raw  // « Reprendre » garde l'ordre du dernier regardé
-        val k = "${c.id}|${Prefs.sort}"
-        sortCache[k]?.let { (src, out) -> if (src == raw) return out }
-        return Repo.sorted(raw, Prefs.sort).also { sortCache[k] = raw to it }
+        return cachedSort(c, raw) ?: Repo.sorted(raw, Prefs.sort).also { sortCache["${c.id}|${Prefs.sort}"] = raw to it }
     }
 
+    private fun cachedSort(c: Category, raw: List<Item>): List<Item>? {
+        if (c.id == K_RESUME) return raw  // « Reprendre » garde l'ordre du dernier regardé
+        return sortCache["${c.id}|${Prefs.sort}"]?.let { (src, out) -> out.takeIf { src == raw } }
+    }
+
+    private var sorting: Job? = null  // tri en cours d'une grosse catégorie
+
     private fun show() {
-        val list = cats.getOrNull(selCat)?.let { sortedFor(it) } ?: emptyList()
+        sorting?.cancel(); sorting = null
+        val c = cats.getOrNull(selCat) ?: return fill(emptyList())
+        val raw = itemsFor(c)
+        // Grosse catégorie : trier ici figerait l'écran des box modestes (par date, la liste est déjà dans l'ordre)
+        if (raw.size < 2000 || Prefs.sort == Repo.SORT_RECENT || cachedSort(c, raw) != null) return fill(sortedFor(c))
+        gridAd.items = emptyList()
+        empty.visibility = View.VISIBLE; empty.text = "Tri en cours…"
+        val how = Prefs.sort
+        sorting = lifecycleScope.launch {
+            val out = withContext(Dispatchers.Default) { Repo.sorted(raw, how) }
+            sortCache["${c.id}|$how"] = raw to out
+            sorting = null
+            fill(out)
+        }
+    }
+
+    private fun fill(list: List<Item>) {
         gridAd.items = list
         grid.scrollToPosition(0)
         empty.visibility = if (list.isEmpty()) View.VISIBLE else View.GONE

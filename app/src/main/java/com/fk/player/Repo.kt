@@ -116,6 +116,7 @@ object Repo {
                     val codes = generateSequence(r.priorResponse) { it.priorResponse }.map { it.code }.toList()
                     (r.body?.string() ?: "") to movedTo(codes, r.request.url.toString())
                 }
+                if (!isXtream) throw IOException("compte déconnecté")  // déconnexion pendant la réponse : ne rien réenregistrer
                 val o = JSONObject(body)  // page d'erreur ou domaine abandonné : pas du JSON → adresse suivante
                 if (!o.has("user_info")) throw IOException("réponse invalide du serveur")
                 // Codes refusés : on garde l'adresse saisie (et son message) ; une autre adresse ne devient jamais celle du compte
@@ -145,6 +146,7 @@ object Repo {
         if (s == Prefs.server) return
         if (Prefs.origin.isBlank()) Prefs.origin = Prefs.server  // les listes gardées restent dans le même dossier
         Prefs.server = s
+        Prefs.link("s:$s")
     }
 
     /** Vérification rapide au démarrage : true si l'appli a basculé sur une autre adresse. */
@@ -211,6 +213,8 @@ object Repo {
 
     private fun cacheFile() = File(cacheDir(), if (isXtream) "auth.json" else "m3u.json")
     fun hasCache(): Boolean = cacheFile().exists()
+    /** Déconnexion : les listes gardées contiennent les codes (réponse du serveur, liens M3U). */
+    fun clearCache() { loaded = false; File(filesDir, "cache").deleteRecursively() }
     /** Âge des listes gardées sur la box (ms). */
     fun cacheAge(): Long = System.currentTimeMillis() - cacheFile().lastModified()
 
@@ -682,7 +686,7 @@ object Repo {
     /** Ordre d'affichage choisi avec le bouton « Trier » (sans accents ni majuscules pour l'alphabet). */
     fun sorted(list: List<Item>, how: Int): List<Item> = when (how) {
         SORT_AZ, SORT_ZA -> list.map { norm(it.name) to it }.sortedBy { it.first }.map { it.second }.let { if (how == SORT_ZA) it.reversed() else it }
-        SORT_RATING -> list.sortedByDescending { it.rating?.replace(',', '.')?.toDoubleOrNull() ?: -1.0 }
+        SORT_RATING -> list.map { (it.rating?.replace(',', '.')?.toDoubleOrNull() ?: -1.0) to it }.sortedByDescending { it.first }.map { it.second }
         else -> list.sortedByDescending { it.added }
     }
 

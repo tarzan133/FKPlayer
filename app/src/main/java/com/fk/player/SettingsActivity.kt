@@ -166,9 +166,9 @@ class SettingsActivity : BaseActivity() {
     private fun logout() {
         AlertDialog.Builder(this)
             .setTitle("Changer de compte ?")
-            .setMessage("Ta liste et tes réglages sont conservés.")
+            .setMessage("Les codes de l'abonnement sont effacés de cette box. Ma liste, tes reprises et tes réglages sont conservés.")
             .setPositiveButton("Déconnexion") { _, _ ->
-                Prefs.logout(); Repo.loaded = false
+                Prefs.logout(); Repo.clearCache()
                 startActivity(Intent(this, LoginActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK))
                 finish()
             }
